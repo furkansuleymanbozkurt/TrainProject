@@ -1,0 +1,32 @@
+# Unity - Assets-level ignores
+# Paths here are relative to the Assets folder.
+
+# Asset Store tools plugin
+/AssetStoreTools*
+
+# Debug symbol meta files
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+
+# Addressables default build output
+/StreamingAssets/aa.meta
+/StreamingAssets/aa/*
+/AddressableAssetsData/*/*.bin*
+
+# Crashlytics generated file
+/Plugins/Android/assets/crashlytics-build.properties
+
+# Build artifacts / packages
+*.apk
+*.aab
+*.unitypackage
+*.app
+
+# OS / editor junk
+.DS_Store
+Thumbs.db
+Thumbs.db.meta
+desktop.ini
+*.swp
+*.tmp

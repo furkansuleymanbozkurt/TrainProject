@@ -1,0 +1,10 @@
+{
+    "name": "Game.Runtime",
+    "rootNamespace": "Game.Runtime",
+    "references": [
+        "Game.Collections",
+        "Game.Simulation",
+        "Unity.InputSystem"
+    ],
+    "noEngineReferences": false
+}
