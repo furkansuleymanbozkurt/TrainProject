@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Iron Caravan GDD</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 210mm; height: 297mm;
+    padding: 16mm 18mm;
+    background: #f3eee6; color: #2a2a2a;
+    font-family: "Segoe UI", Arial, sans-serif; font-size: 10.5pt; line-height: 1.45;
+  }
+  .tag { color: #a5521f; font-weight: 700; font-size: 8.5pt; letter-spacing: .18em; }
+  h1 { font-size: 30pt; letter-spacing: .02em; margin: 2mm 0 1mm; color: #1c1e22; }
+  .sub { color: #666; margin-bottom: 7mm; }
+  section { margin-bottom: 5.5mm; }
+  h2 { font-size: 12pt; color: #1c1e22; margin-bottom: 1.5mm; }
+  h2 span { color: #a5521f; margin-right: 2mm; }
+  ul { padding-left: 5mm; }
+  li { margin-bottom: .8mm; }
+  .loop { display: flex; align-items: center; gap: 2mm; margin: 1.5mm 0; }
+  .loop div { background: #1c1e22; color: #f3eee6; padding: 2mm 3.5mm; border-radius: 2mm; font-weight: 600; }
+  .loop b { color: #a5521f; }
+  .cols { display: flex; gap: 8mm; }
+  .cols > div { flex: 1; }
+  small { color: #777; }
+  .foot { position: absolute; bottom: 10mm; left: 18mm; right: 18mm; display: flex; justify-content: space-between; color: #888; font-size: 8.5pt; }
+</style>
+</head>
+<body>
+
+<div class="tag">GDD · TEK SAYFA</div>
+<h1>IRON CARAVAN</h1>
+<p class="sub">3D izometrik tren / ticaret oyunu · Unity 6 · PC</p>
+
+<section>
+  <h2><span>1</span>High Concept</h2>
+  <p>Rayları kendin döşediğin, trenle istasyonlar arasında mal ve yolcu taşıyıp ticaret yaptığın bir izometrik tren oyunu. Kazandığın parayla hattını uzatıyor, yeni şehirleri birbirine bağlıyorsun.</p>
+</section>
+
+<section>
+  <h2><span>2</span>Core Loop</h2>
+  <div class="loop">
+    <div>İstasyon</div><b>→</b><div>Yolculuk</div><b>→</b><div>Pazar</div><b>→</b><div>Geliştirme</div><b>↺</b>
+  </div>
+  <ul>
+    <li><b>İstasyon:</b> yük al, yolcuları sırayla bindir, vagon ekle.</li>
+    <li><b>Yolculuk:</b> rotayı ve makasları seç, treni sür.</li>
+    <li><b>Pazar:</b> varınca malı sat, yolcuyu indir, para kazan.</li>
+    <li><b>Geliştirme:</b> yeni ray, vagon ve parça al, yeni şehre hat çek.</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span>3</span>MVP</h2>
+  <div class="cols">
+    <div>
+      <b>Kontroller</b>
+      <ul>
+        <li>W / S: hızlan, yavaşla</li>
+        <li>Fare: ray parçası koy / sil, makas değiştir</li>
+        <li>Ctrl+Z / Ctrl+Y: ray döşerken geri al / ileri al</li>
+        <li>Kamera: kaydır ve yakınlaştır</li>
+      </ul>
+    </div>
+    <div>
+      <b>Temel mekanik</b>
+      <ul>
+        <li>Izgara üzerinde düz ve viraj ray döşeme</li>
+        <li>Tren raylarda gider, vagonlar arkasından takip eder</li>
+        <li>İstasyonda al-sat (fiyat şehre göre değişir)</li>
+        <li>Yolcu taşıma <small>(opsiyonel, vakit kalırsa)</small></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2><span>4</span>Win / Lose</h2>
+  <ul>
+    <li><b>Kazanma:</b> bölümdeki tüm şehirleri hatla bağlamak ve hedef parayı biriktirmek.</li>
+    <li><b>Kaybetme:</b> paranın bitmesi; ray alamıyor ve yük taşıyamıyor durumda kalmak.</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span>5</span>Görsel ve İşitsel Stil</h2>
+  <ul>
+    <li>Low-poly 3D, sabit açılı izometrik kamera, bozkır/çöl tonları (turuncu, kahve, koyu gri).</li>
+    <li>1800'lerin buharlı trenleri, sade ve okunaklı arayüz.</li>
+    <li>Ses: buhar ve ray tıkırtısı, istasyon düdüğü, para sesi, sakin arka plan müziği.</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span>6</span>Out of Box (Kapsam Dışı)</h2>
+  <ul>
+    <li>Haydut saldırıları, fırtınalar ve hava olayları</li>
+    <li>Zaman geri sarma (Time Compass)</li>
+    <li>Hikaye, ara sahneler, diyaloglar</li>
+    <li>Çok oyunculu mod, mobil sürüm</li>
+  </ul>
+</section>
+
+<div class="foot"><span>Iron Caravan · Game Design Document</span><span>Aralık 2026</span></div>
+</body>
+</html>
