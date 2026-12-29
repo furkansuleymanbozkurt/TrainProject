@@ -5,21 +5,33 @@ using UnityEngine.EventSystems;
 
 namespace Game.Runtime
 {
-    /// <summary>Steppe colours and cached flat materials, so low-poly props need no asset files.</summary>
+    /// <summary>
+    /// Steppe colours. Every colour a model asks for becomes one texel of a shared texture, so the
+    /// whole world draws with a handful of materials.
+    /// </summary>
     public static class Palette
     {
-        public static readonly Color Sand = new Color(0.86f, 0.68f, 0.45f);
-        public static readonly Color SandDark = new Color(0.74f, 0.55f, 0.34f);
-        public static readonly Color Rust = new Color(0.78f, 0.36f, 0.16f);
-        public static readonly Color Clay = new Color(0.69f, 0.42f, 0.27f);
-        public static readonly Color Adobe = new Color(0.91f, 0.78f, 0.6f);
-        public static readonly Color Stone = new Color(0.55f, 0.5f, 0.46f);
-        public static readonly Color Rock = new Color(0.47f, 0.38f, 0.32f);
-        public static readonly Color Iron = new Color(0.17f, 0.17f, 0.19f);
-        public static readonly Color Brass = new Color(0.85f, 0.65f, 0.25f);
-        public static readonly Color Wood = new Color(0.45f, 0.29f, 0.17f);
-        public static readonly Color Cactus = new Color(0.38f, 0.52f, 0.3f);
-        public static readonly Color Cream = new Color(0.96f, 0.91f, 0.8f);
+        public static readonly Color Sand = Hex(0xE0B27A);
+        public static readonly Color SandDark = Hex(0xC8945C);
+        public static readonly Color Rust = Hex(0xB5482A);
+        public static readonly Color RustDark = Hex(0x8A3420);
+        public static readonly Color Clay = Hex(0xB06A45);
+        public static readonly Color Adobe = Hex(0xE8CDA2);
+        public static readonly Color Stone = Hex(0x9A8D80);
+        public static readonly Color StoneDark = Hex(0x6F665E);
+        public static readonly Color Rock = Hex(0x8C5F45);
+        public static readonly Color Iron = Hex(0x2B2D33);
+        public static readonly Color Steel = Hex(0x8E949C);
+        public static readonly Color Brass = Hex(0xD9A441);
+        public static readonly Color Wood = Hex(0x7A4E2F);
+        public static readonly Color WoodDark = Hex(0x55351F);
+        public static readonly Color Plank = Hex(0xA87648);
+        public static readonly Color Cream = Hex(0xF5E8CC);
+        public static readonly Color Leaf = Hex(0x6F8145);
+        public static readonly Color LeafDark = Hex(0x55683A);
+        public static readonly Color Grass = Hex(0xB9A150);
+        public static readonly Color Teal = Hex(0x2F6B66);
+        public static readonly Color Navy = Hex(0x2C4058);
         public static readonly Color Ok = new Color(0.35f, 0.85f, 0.45f);
         public static readonly Color Bad = new Color(0.95f, 0.3f, 0.25f);
 
@@ -27,47 +39,64 @@ namespace Game.Runtime
         {
             switch (good)
             {
-                case Good.Coal: return new Color(0.12f, 0.12f, 0.13f);
-                case Good.Grain: return new Color(0.93f, 0.78f, 0.3f);
-                case Good.Cotton: return new Color(0.97f, 0.96f, 0.93f);
-                default: return new Color(0.82f, 0.86f, 0.9f);
+                case Good.Coal: return Hex(0x26262B);
+                case Good.Grain: return Hex(0xEBC04A);
+                case Good.Cotton: return Hex(0xF7F3EA);
+                case Good.Salt: return Hex(0xBFE0EA);
+                case Good.Iron: return Hex(0xA4664A);
+                default: return Hex(0xA82A3C);
             }
         }
 
-        private static readonly Dictionary<Color, Material> Cache = new Dictionary<Color, Material>();
-        private static Shader _lit;
+        public static Color Hex(int rgb) => new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f);
 
-        public static Material Mat(Color color)
+        private const int Size = 32;
+        private static readonly Dictionary<Color32, Vector2> Slots = new Dictionary<Color32, Vector2>();
+        private static Texture2D _texture;
+        private static bool _dirty;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
         {
-            if (Cache.TryGetValue(color, out var m) && m != null) return m;
-
-            m = new Material(LitShader()) { color = color };
-            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", color);
-            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.15f);
-            Cache[color] = m;
-            return m;
+            Slots.Clear();
+            _texture = null;
+            _dirty = false;
         }
 
-        public static Shader LitShader()
+        public static Texture2D Texture
         {
-            if (_lit != null) return _lit;
-            _lit = Shader.Find("Universal Render Pipeline/Lit");
-            if (_lit == null) _lit = Shader.Find("Standard");
-            return _lit;
+            get
+            {
+                if (_texture == null)
+                {
+                    _texture = new Texture2D(Size, Size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = "Palette" };
+                    Slots.Clear();
+                }
+                return _texture;
+            }
         }
 
-        public static GameObject Prim(PrimitiveType type, Transform parent, Vector3 localPos, Vector3 scale, Color color, string name = null, Quaternion? rotation = null)
+        public static Vector2 Uv(Color color)
         {
-            var go = GameObject.CreatePrimitive(type);
-            if (name != null) go.name = name;
-            var col = go.GetComponent<Collider>();
-            if (col != null) Object.Destroy(col);
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = localPos;
-            go.transform.localRotation = rotation ?? Quaternion.identity;
-            go.transform.localScale = scale;
-            go.GetComponent<Renderer>().sharedMaterial = Mat(color);
-            return go;
+            Color32 key = color;
+            key.a = 255;
+            var texture = Texture;
+            if (Slots.TryGetValue(key, out var uv)) return uv;
+
+            int i = Mathf.Min(Slots.Count, Size * Size - 1);
+            texture.SetPixel(i % Size, i / Size, key);
+            uv = new Vector2((i % Size + 0.5f) / Size, (i / Size + 0.5f) / Size);
+            Slots[key] = uv;
+            _dirty = true;
+            return uv;
+        }
+
+        /// <summary>Uploads colours added since the last call.</summary>
+        public static void Flush()
+        {
+            if (!_dirty) return;
+            _texture.Apply(false);
+            _dirty = false;
         }
 
         public static Vector3 ToUnity(this System.Numerics.Vector3 v) => new Vector3(v.X, v.Y, v.Z);
