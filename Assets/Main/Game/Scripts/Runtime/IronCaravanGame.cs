@@ -1,4 +1,3 @@
-using System;
 using Game.Simulation;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -6,164 +5,311 @@ using UnityEngine.InputSystem;
 namespace Game.Runtime
 {
     /// <summary>
-    /// Owns one <see cref="GameSession"/> and the views around it. Reads the throttle, drives the
-    /// simulation clock, turns simulation events into sounds and UI, and restarts runs.
+    /// Owns one <see cref="GameSession"/> and the views around it. Reads the driver's keys, drives the
+    /// simulation clock, turns simulation events into sounds and messages, and moves between menu and levels.
     /// </summary>
     public sealed class IronCaravanGame : MonoBehaviour
     {
-        [SerializeField] private RailKit rails = new RailKit();
+        private enum Phase
+        {
+            Menu,
+            Playing,
+            Paused,
+            Ended
+        }
+
+        private const float MaxStep = 1f / 30f;
+
         [SerializeField] private CameraFollow cameraRig;
         [SerializeField] private Camera viewCamera;
 
         private GameSession _session;
         private Transform _worldRoot;
-        private TrackView _trackView;
         private TrainView _trainView;
         private WorldView _worldView;
+        private RouteView _routeView;
         private BuildController _builder;
         private GameUI _ui;
         private Sfx _sfx;
-
-        private bool _started;
+        private Phase _phase = Phase.Menu;
+        private int _level = -1;
         private float _clackDistance;
         private float _chuffTimer;
 
         public GameSession Session => _session;
         public Sfx Sfx => _sfx;
         public Camera ViewCamera => viewCamera;
-        public RailKit Rails => rails;
+        public CameraFollow CameraRig => cameraRig;
         public BuildController Builder => _builder;
         public WorldView World => _worldView;
-        public bool Started => _started;
-        public bool Running => _started && _session != null && _session.State == SessionState.Playing;
+        public RouteView Markers => _routeView;
+        public GameUI UI => _ui;
+        public bool Running => _phase == Phase.Playing;
+        public int SpeedFactor { get; private set; } = 1;
 
-        /// <summary>Fires after a new session and its views exist.</summary>
-        public event Action SessionStarted;
+        public StationPanel Station => _ui.Hud.Station;
+        public RectTransform RailButton => _ui.Hud.RailButton;
+        public RectTransform GoalBox => _ui.Hud.GoalBox;
 
         private void Awake()
         {
             if (viewCamera == null) viewCamera = Camera.main;
             if (cameraRig == null && viewCamera != null) cameraRig = viewCamera.GetComponent<CameraFollow>();
+            _sfx = Ensure<Sfx>();
+            _builder = Ensure<BuildController>();
+            _ui = Ensure<GameUI>();
+            VisualKit.Instance.Prepare();
+        }
 
-            _sfx = GetComponent<Sfx>();
-            if (_sfx == null) _sfx = gameObject.AddComponent<Sfx>();
-
-            _builder = GetComponent<BuildController>();
-            if (_builder == null) _builder = gameObject.AddComponent<BuildController>();
-
-            _ui = GetComponent<GameUI>();
-            if (_ui == null) _ui = gameObject.AddComponent<GameUI>();
+        private T Ensure<T>() where T : Component
+        {
+            var c = GetComponent<T>();
+            return c != null ? c : gameObject.AddComponent<T>();
         }
 
         private void Start()
         {
-            NewSession();
             _ui.Init(this);
-            _ui.ShowTitle();
-        }
-
-        /// <summary>Called by the title screen.</summary>
-        public void Begin()
-        {
-            _started = true;
             _sfx.PlayMusic();
-            _sfx.Whistle();
-            _ui.Toast("Kervanköy'den Tuzlu'ya tahıl taşı. Hat kurdukça kazancın büyür.");
+            ToMenu();
         }
 
-        /// <summary>Throws away the current run and starts the level again.</summary>
-        public void Restart()
+        // ----- flow -----
+
+        public bool HasLevel(string id) => IndexOf(id) >= 0;
+
+        private static int IndexOf(string id)
         {
-            NewSession();
-            _ui.Rebind();
-            _started = true;
-            _sfx.Whistle();
+            var levels = LevelCatalogAsset.Levels;
+            for (int i = 0; i < levels.Length; i++)
+                if (levels[i].id == id) return i;
+            return -1;
         }
 
-        private void NewSession()
+        public void ToMenu()
         {
-            if (_session != null) Unhook(_session);
+            if (_phase == Phase.Playing || _phase == Phase.Paused) SaveRun();
+            _phase = Phase.Menu;
+            _level = -1;
+            SpeedFactor = 1;
+            _ui.CloseHud();
+            Open(new GameSession(LevelCatalog.Menu().Parse()));
+            cameraRig.PlayerControl = false;
+            cameraRig.Cinematic = true;
+            cameraRig.Zoom = 19f;
+            _ui.Menus.ShowTitle();
+        }
+
+        public void StartLevel(int index)
+        {
+            Profile.DropRun();
+            Play(index, new GameSession(LevelCatalogAsset.Levels[index].Parse()));
+        }
+
+        public void ContinueRun()
+        {
+            var save = Profile.LoadRun();
+            int index = save == null ? -1 : IndexOf(save.level);
+            var session = index < 0 ? null : GameSession.Load(LevelCatalogAsset.Levels[index].Parse(), save);
+            if (session == null)
+            {
+                Debug.LogWarning("Kayıtlı sefer bu sürüme uymuyor, siliniyor.");
+                Profile.DropRun();
+                _ui.Menus.ShowTitle();
+                return;
+            }
+            Play(index, session);
+        }
+
+        public void Restart() => StartLevel(_level);
+
+        public void NextLevel()
+        {
+            var levels = LevelCatalogAsset.Levels;
+            if (_level + 1 < levels.Length) StartLevel(_level + 1);
+            else ToMenu();
+        }
+
+        /// <summary>Stays on the map after a win, without a goal.</summary>
+        public void PlayOn()
+        {
+            _session.PlayOn();
+            _phase = Phase.Playing;
+            _ui.Menus.CloseAll();
+            _ui.ShowHud(true);
+        }
+
+        private void Play(int index, GameSession session)
+        {
+            _level = index;
+            SpeedFactor = 1;
+            _ui.CloseHud();
+            Open(session);
+            session.StationAssist = Profile.Assist;
+            _phase = Phase.Playing;
+            cameraRig.Cinematic = false;
+            cameraRig.PlayerControl = true;
+            cameraRig.Zoom = 17f;
+            cameraRig.Snap();
+            _ui.OpenHud(index == 0 && !Profile.TutorialDone && session.Elapsed <= 0f);
+            _sfx.Whistle();
+            _trainView.Puff();
+            if (_ui.Tutorial == null) _ui.Toast(session.Level.Name);
+        }
+
+        public void Pause()
+        {
+            if (_phase != Phase.Playing) return;
+            _phase = Phase.Paused;
+            _sfx.Click();
+            _ui.ShowHud(false);
+            _ui.Menus.ShowPause();
+        }
+
+        public void Resume()
+        {
+            if (_phase != Phase.Paused) return;
+            _phase = Phase.Playing;
+            _ui.Menus.CloseAll();
+            _ui.ShowHud(true);
+        }
+
+        public void Quit()
+        {
+            Profile.Save();
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+        }
+
+        private void SaveRun()
+        {
+            if (_session != null && _level >= 0 && _session.State == SessionState.Playing) Profile.SaveRun(_session.Save());
+        }
+
+        private void OnApplicationQuit()
+        {
+            if (_phase == Phase.Playing || _phase == Phase.Paused) SaveRun();
+        }
+
+        private void Open(GameSession session)
+        {
+            Unhook();
             if (_worldRoot != null) Destroy(_worldRoot.gameObject);
-
-            _session = new GameSession(LevelDefinition.Steppe());
-            Hook(_session);
+            _session = session;
+            _session.Message += OnMessage;
+            _session.Income += OnIncome;
+            _session.Docked += OnDocked;
+            _session.StateChanged += OnStateChanged;
+            _session.TownGrew += OnTownGrew;
+            _session.TownLinked += OnTownLinked;
+            _session.ContractOffered += OnContractOffered;
+            _session.ContractDone += OnContractDone;
+            _session.TurnedAround += OnTurnedAround;
 
             _worldRoot = new GameObject("World").transform;
-            _worldView = new GameObject("Scenery").AddComponent<WorldView>();
-            _worldView.transform.SetParent(_worldRoot, false);
+            _worldView = Child<WorldView>("Scenery");
             _worldView.Build(_session);
-
-            _trackView = new GameObject("Track").AddComponent<TrackView>();
-            _trackView.transform.SetParent(_worldRoot, false);
-            _trackView.Bind(_session.Grid, rails);
-
-            _trainView = new GameObject("Train").AddComponent<TrainView>();
-            _trainView.transform.SetParent(_worldRoot, false);
+            Child<TrackView>("Track").Bind(_session.Grid, _worldView);
+            _trainView = Child<TrainView>("Train");
             _trainView.Bind(_session.Train);
-
+            _routeView = Child<RouteView>("Route");
+            _routeView.Bind(_session);
             _builder.Bind(this);
 
-            if (cameraRig != null)
-            {
-                float size = GameSession.CellSize;
-                cameraRig.Target = _trainView.Locomotive;
-                cameraRig.PlayerControl = true;
-                cameraRig.SetBounds(new Rect(0f, 0f, _session.Grid.Width * size, _session.Grid.Height * size));
-                cameraRig.Snap();
-            }
-
+            float size = GameSession.CellSize;
+            cameraRig.Target = _trainView.Locomotive;
+            cameraRig.SetBounds(new Rect(0f, 0f, _session.Grid.Width * size, _session.Grid.Height * size));
             _clackDistance = 0f;
-            SessionStarted?.Invoke();
         }
 
-        private void Hook(GameSession s)
+        private T Child<T>(string childName) where T : Component
         {
-            s.Message += OnMessage;
-            s.Income += OnIncome;
-            s.Docked += OnDocked;
-            s.StateChanged += OnStateChanged;
-            s.NetworkChanged += OnNetworkChanged;
+            var c = new GameObject(childName).AddComponent<T>();
+            c.transform.SetParent(_worldRoot, false);
+            return c;
         }
 
-        private void Unhook(GameSession s)
+        private void Unhook()
         {
-            s.Message -= OnMessage;
-            s.Income -= OnIncome;
-            s.Docked -= OnDocked;
-            s.StateChanged -= OnStateChanged;
-            s.NetworkChanged -= OnNetworkChanged;
+            if (_session == null) return;
+            _session.Message -= OnMessage;
+            _session.Income -= OnIncome;
+            _session.Docked -= OnDocked;
+            _session.StateChanged -= OnStateChanged;
+            _session.TownGrew -= OnTownGrew;
+            _session.TownLinked -= OnTownLinked;
+            _session.ContractOffered -= OnContractOffered;
+            _session.ContractDone -= OnContractDone;
+            _session.TurnedAround -= OnTurnedAround;
         }
 
-        private void OnDestroy()
-        {
-            if (_session != null) Unhook(_session);
-        }
+        private void OnDestroy() => Unhook();
+
+        // ----- every frame -----
 
         private void Update()
         {
-            if (!Running) return;
-
-            var keyboard = Keyboard.current;
+            if (_session == null) return;
             float throttle = 0f;
-            if (keyboard != null)
+            if (_phase == Phase.Menu) throttle = 0.6f;
+            else ReadKeys(ref throttle);
+
+            if (_phase != Phase.Menu && _phase != Phase.Playing)
             {
-                if (keyboard.wKey.isPressed) throttle += 1f;
-                if (keyboard.sKey.isPressed) throttle -= 1f;
-                if (keyboard.hKey.wasPressedThisFrame) _sfx.Whistle();
-                if (keyboard.mKey.wasPressedThisFrame) _sfx.SetMuted(!_sfx.Muted);
+                _sfx.Roll(0f);
+                return;
             }
 
-            float dt = Mathf.Min(Time.deltaTime, 0.1f);
-            _session.Tick(dt, throttle);
-            TrainSounds(dt);
+            float left = Mathf.Min(Time.deltaTime, 0.1f) * SpeedFactor;
+            while (left > 1e-5f && _session.State == SessionState.Playing)
+            {
+                float dt = Mathf.Min(left, MaxStep);
+                _session.Tick(dt, throttle);
+                left -= dt;
+            }
+            TrainSounds(Mathf.Min(Time.deltaTime, 0.1f));
+        }
+
+        private void ReadKeys(ref float throttle)
+        {
+            var k = Keyboard.current;
+            if (k == null) return;
+
+            if (k.escapeKey.wasPressedThisFrame) Escape();
+            if (_phase != Phase.Playing) return;
+
+            var mouse = Mouse.current;
+            if (mouse != null && mouse.rightButton.wasReleasedThisFrame && !cameraRig.RightDragged) _builder.Cancel();
+
+            if (k.wKey.isPressed) throttle += 1f;
+            if (k.sKey.isPressed) throttle -= 1f;
+            if (k.spaceKey.isPressed && Mathf.Abs(_session.Train.Speed) > 0.05f) throttle = -Mathf.Sign(_session.Train.Speed);
+            if (k.hKey.wasPressedThisFrame)
+            {
+                _sfx.Whistle();
+                _trainView.Puff();
+            }
+            if (k.mKey.wasPressedThisFrame) _sfx.SetMuted(!_sfx.Muted);
+            if (k.tKey.wasPressedThisFrame) TurnTrain();
+            if (k.tabKey.wasPressedThisFrame) CycleSpeed();
+        }
+
+        private void Escape()
+        {
+            if (_ui.Menus.SettingsOpen) _ui.Menus.CloseSettings();
+            else if (_phase == Phase.Paused) Resume();
+            else if (_phase == Phase.Playing && !_builder.Cancel()) Pause();
         }
 
         private void TrainSounds(float dt)
         {
             float speed = Mathf.Abs(_session.Train.Speed);
-            if (speed < 0.05f) return;
+            _sfx.Roll(_phase == Phase.Menu ? speed * 0.4f : speed);
+            if (speed < 0.05f || _phase == Phase.Menu) return;
 
-            // One clack per rail joint: rail models are 3 units long.
             _clackDistance += speed * dt;
             if (_clackDistance >= 3f)
             {
@@ -179,17 +325,46 @@ namespace Game.Runtime
             }
         }
 
+        // ----- player commands from the UI -----
+
+        public void ChooseTown(int city)
+        {
+            if (!Running) return;
+            if (_session.SetDestination(city)) _sfx.Switch();
+            else _sfx.Error();
+        }
+
+        public void TurnTrain()
+        {
+            if (!Running) return;
+            if (!_session.TurnAround()) _sfx.Error();
+        }
+
+        public void FollowTrain() => cameraRig.SetFollow(true);
+
+        public void CycleSpeed()
+        {
+            SpeedFactor = SpeedFactor % 3 + 1;
+            _sfx.Click();
+        }
+
+        public void OnRailsLaid(TrackPlan plan)
+        {
+            for (int i = 0; i < plan.Count && i < 12; i++)
+                if (plan.Changes(i)) _worldView.Dust(plan.CellAt(i));
+        }
+
         /// <summary>Shows a build or edit outcome to the player.</summary>
         public void Report(EditResult result)
         {
             switch (result)
             {
-                case EditResult.Ok: return;
+                case EditResult.Ok:
                 case EditResult.NoChange: return;
                 case EditResult.OutOfBounds: _ui.Toast("Harita dışı."); break;
-                case EditResult.NotBuildable: _ui.Toast("Buraya ray döşenemez."); break;
+                case EditResult.NotBuildable: _ui.Toast("Buradan ray geçmez. İstasyona yalnızca iki ucundan bağlanılır."); break;
                 case EditResult.UnderTrain: _ui.Toast("Trenin altında değişiklik yapılamaz."); break;
-                case EditResult.NoMoney: _ui.Toast("Para yetmiyor."); break;
+                case EditResult.NoMoney: _ui.Toast("Bu hat için para yetmiyor."); break;
                 case EditResult.NothingToDo: _ui.Toast("Yapılacak bir şey yok."); break;
             }
             _sfx.Error();
@@ -197,28 +372,81 @@ namespace Game.Runtime
 
         public void Toast(string text) => _ui.Toast(text);
 
+        // ----- simulation events -----
+
         private void OnMessage(string text) => _ui.Toast(text);
 
         private void OnIncome(int amount, string what)
         {
-            if (amount <= 0) return;
+            if (amount <= 0 || _phase == Phase.Menu) return;
             _sfx.Coin();
-            _ui.Income(amount, what);
+            _ui.Hud?.Income(amount, what);
         }
 
         private void OnDocked(City city)
         {
-            _sfx.Whistle();
-            _ui.OnDocked(city);
+            if (_phase == Phase.Menu) return;
+            _sfx.Bell();
+            _trainView.Puff();
+            SaveRun();
+        }
+
+        private void OnTurnedAround()
+        {
+            if (_phase == Phase.Menu) return;
+            _sfx.Switch();
+            _trainView.Puff();
+        }
+
+        private void OnTownGrew(City city)
+        {
+            _worldView.GrowTown(city);
+            if (_phase == Phase.Menu) return;
+            _sfx.Upgrade();
+            _ui.Toast($"{city.Name} büyüdü: artık bir {city.Rank.ToLowerInvariant()}!");
+        }
+
+        private void OnTownLinked(City city)
+        {
+            if (_phase == Phase.Menu) return;
+            _sfx.Fanfare();
+            _ui.Toast($"{city.Name} hatta bağlandı!");
+        }
+
+        private void OnContractOffered(Contract c)
+        {
+            if (_phase == Phase.Menu) return;
+            _sfx.Telegraph();
+            _ui.Toast($"Telgraf: {_session.Cities[c.City].Name} {c.Units} {Goods.Name(c.Good)} istiyor.");
+        }
+
+        private void OnContractDone(Contract c)
+        {
+            if (_phase == Phase.Menu) return;
+            _sfx.Fanfare();
+            _ui.Hud?.Income(c.Reward, "sipariş ödülü");
         }
 
         private void OnStateChanged(SessionState state)
         {
-            _ui.ShowEnd(state);
-            if (state == SessionState.Won) _sfx.Whistle();
-            else _sfx.Error();
-        }
+            if (_phase == Phase.Menu || state == SessionState.Playing) return;
+            _phase = Phase.Ended;
+            Profile.DropRun();
+            _builder.Cancel();
+            _ui.ShowHud(false);
 
-        private void OnNetworkChanged() => _ui.RefreshCities();
+            int stars = 0;
+            bool hasNext = false;
+            if (state == SessionState.Won)
+            {
+                stars = _session.Level.StarsFor(_session.Elapsed);
+                if (_level == 0) Profile.TutorialDone = true;
+                Profile.Finish(_session.Level.Id, stars, _session.Elapsed);
+                hasNext = _level + 1 < LevelCatalogAsset.Levels.Length;
+                _sfx.Fanfare();
+            }
+            else _sfx.Error();
+            _ui.Menus.ShowEnd(state, stars, hasNext);
+        }
     }
 }
