@@ -5,7 +5,7 @@ namespace Game.Runtime
 {
     /// <summary>
     /// Fixed-angle isometric camera. Follows its target until the player pans
-    /// (middle mouse drag or arrow keys); F snaps back. Mouse wheel zooms.
+    /// (middle or right mouse drag, or arrow keys); F snaps back. Mouse wheel zooms.
     /// </summary>
     public sealed class CameraFollow : MonoBehaviour
     {
@@ -28,6 +28,9 @@ namespace Game.Runtime
         private Camera _camera;
         private Vector3 _focus;
         private bool _following = true;
+        private float _zoom;
+        private float _rightDrag;
+        private float _drift;
 
         public bool Following => _following;
 
@@ -40,6 +43,7 @@ namespace Game.Runtime
         private void Awake()
         {
             _camera = GetComponent<Camera>();
+            _zoom = orthographicSize;
         }
 
         private void Start()
@@ -53,6 +57,24 @@ namespace Game.Runtime
         {
             get => allowPanAndZoom;
             set => allowPanAndZoom = value;
+        }
+
+        /// <summary>Slow sideways glide for the main menu.</summary>
+        public bool Cinematic { get; set; }
+
+        /// <summary>True when the last right-button press moved the view, so its release is not a click.</summary>
+        public bool RightDragged => _rightDrag > 8f;
+
+        public float Zoom
+        {
+            get => _zoom;
+            set => _zoom = Mathf.Clamp(value, minSize, maxSize);
+        }
+
+        public void LookAt(Vector3 point)
+        {
+            _focus = point;
+            _following = false;
         }
 
         public void SetFollow(bool follow) => _following = follow;
@@ -76,6 +98,13 @@ namespace Game.Runtime
             if (_following && target != null) _focus = target.position;
             if (allowPanAndZoom) _focus = ClampToBounds(_focus);
 
+            if (Cinematic)
+            {
+                _drift += Time.unscaledDeltaTime * 0.12f;
+                _focus = new Vector3(bounds.center.x + Mathf.Sin(_drift) * 6f, 0f, bounds.center.y + Mathf.Cos(_drift * 0.7f) * 4f);
+            }
+            orthographicSize = Mathf.Lerp(orthographicSize, _zoom, 1f - Mathf.Exp(-10f * Time.unscaledDeltaTime));
+
             ApplyView();
             float blend = 1f - Mathf.Exp(-smooth * Time.unscaledDeltaTime);
             transform.position = Vector3.Lerp(transform.position, _focus - transform.forward * distance, blend);
@@ -90,12 +119,14 @@ namespace Game.Runtime
             {
                 float scroll = mouse.scroll.ReadValue().y;
                 if (Mathf.Abs(scroll) > 0.01f && !UIInput.PointerOverUI())
-                    orthographicSize = Mathf.Clamp(orthographicSize - Mathf.Sign(scroll) * zoomStep, minSize, maxSize);
+                    Zoom -= Mathf.Sign(scroll) * zoomStep * (_zoom / 14f);
 
-                if (mouse.middleButton.isPressed)
+                if (mouse.rightButton.wasPressedThisFrame) _rightDrag = 0f;
+                if (mouse.middleButton.isPressed || mouse.rightButton.isPressed)
                 {
                     Vector2 delta = mouse.delta.ReadValue();
-                    if (delta.sqrMagnitude > 0.01f)
+                    if (mouse.rightButton.isPressed) _rightDrag += delta.magnitude;
+                    if (delta.sqrMagnitude > 0.01f && (mouse.middleButton.isPressed || RightDragged))
                     {
                         float worldPerPixel = 2f * orthographicSize / Mathf.Max(1, Screen.height);
                         PanBy(-delta * worldPerPixel);

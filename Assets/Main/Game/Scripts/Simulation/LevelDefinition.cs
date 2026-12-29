@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+
 namespace Game.Simulation
 {
     public sealed class CitySpec
@@ -22,56 +25,142 @@ namespace Game.Simulation
         }
     }
 
+    /// <summary>A level ready to play. Written by hand in tests, or read from a <see cref="LevelSource"/> map.</summary>
     public sealed class LevelDefinition
     {
+        public string Id = "";
         public string Name;
+        public string Intro = "";
         public int Width;
         public int Height;
         public int StartMoney;
         public int TargetMoney;
         public int StartCity;
         public int Seed;
+        public bool Endless;
+        /// <summary>Finishing within these seconds gives three or two stars.</summary>
+        public float GoldTime;
+        public float SilverTime;
         public CitySpec[] Cities;
         public PlacedPiece[] StarterRails;
         public Cell[] Obstacles;
+        public Cell[] Trees = new Cell[0];
+        public Cell[] Water = new Cell[0];
         public WagonKind[] StartWagons;
 
-        /// <summary>The one GDD level: five steppe towns, a short line to start with, a ridge to route around.</summary>
-        public static LevelDefinition Steppe()
+        public int StarsFor(float seconds) => seconds <= GoldTime ? 3 : seconds <= SilverTime ? 2 : 1;
+
+        public static LevelDefinition Steppe() => LevelCatalog.Find("bozkir").Parse();
+    }
+
+    [Serializable]
+    public sealed class CityEntry
+    {
+        public string name;
+        public bool eastWest = true;
+        public float passengerInterval = 10f;
+        public Good[] produces;
+        public Good[] wants;
+
+        public CityEntry() { }
+
+        public CityEntry(string name, bool eastWest, float interval, Good[] produces, params Good[] wants)
         {
-            var ew = new TrackPiece(PieceKind.Straight, 1);
+            this.name = name;
+            this.eastWest = eastWest;
+            passengerInterval = interval;
+            this.produces = produces;
+            this.wants = wants;
+        }
+    }
+
+    /// <summary>
+    /// A level as designers write it: numbers plus a text map, top row first.
+    /// '.' free, '#' rock, 'T' trees, '~' river, 'r' rail laid at the start, 'b' the same over the river, digit = first platform cell of that town.
+    /// </summary>
+    [Serializable]
+    public sealed class LevelSource
+    {
+        public string id;
+        public string name;
+        public string intro;
+        public int startMoney = 300;
+        public int targetMoney = 1000;
+        public float goldTime = 300f;
+        public float silverTime = 480f;
+        public int seed = 1;
+        public bool endless;
+        public WagonKind[] startWagons = { WagonKind.Cargo, WagonKind.Passenger };
+        public CityEntry[] cities;
+        public string[] map;
+
+        public LevelDefinition Parse()
+        {
+            int height = map.Length;
+            int width = map[0].Length;
+            var specs = new CitySpec[cities.Length];
+            var rocks = new List<Cell>();
+            var trees = new List<Cell>();
+            var water = new List<Cell>();
+            var rails = new List<Cell>();
+
+            for (int row = 0; row < height; row++)
+            {
+                if (map[row].Length != width) throw new FormatException($"{id}: map row {row} is {map[row].Length} wide, expected {width}.");
+                for (int x = 0; x < width; x++)
+                {
+                    var cell = new Cell(x, height - 1 - row);
+                    char c = map[row][x];
+                    switch (c)
+                    {
+                        case '.': break;
+                        case '#': rocks.Add(cell); break;
+                        case 'T': trees.Add(cell); break;
+                        case '~': water.Add(cell); break;
+                        case 'r': rails.Add(cell); break;
+                        case 'b': rails.Add(cell); water.Add(cell); break;
+                        default:
+                            int i = c - '0';
+                            if (i < 0 || i >= cities.Length || specs[i] != null) throw new FormatException($"{id}: unexpected '{c}' at {cell}.");
+                            var e = cities[i];
+                            specs[i] = new CitySpec { Name = e.name, Platform = cell, EastWest = e.eastWest, PassengerInterval = e.passengerInterval, Produces = e.produces, Wants = e.wants };
+                            break;
+                    }
+                }
+            }
+
+            for (int i = 0; i < specs.Length; i++)
+                if (specs[i] == null) throw new FormatException($"{id}: town {i} is not on the map.");
+
+            var placed = new PlacedPiece[rails.Count];
+            for (int i = 0; i < placed.Length; i++)
+            {
+                int mask = 0;
+                for (int s = 0; s < 4; s++)
+                    if (Joins(rails[i], (Side)s, rails, specs)) mask |= 1 << s;
+                placed[i] = new PlacedPiece(rails[i], TrackPlan.PieceFor(mask, 1));
+            }
+
             return new LevelDefinition
             {
-                Name = "Bozkır Hattı",
-                Width = 20,
-                Height = 14,
-                StartMoney = 350,
-                TargetMoney = 3000,
-                StartCity = 0,
-                Seed = 1871,
-                StartWagons = new[] { WagonKind.Cargo, WagonKind.Passenger },
-                Cities = new[]
-                {
-                    new CitySpec { Name = "Kervanköy", Platform = new Cell(2, 3), EastWest = true, PassengerInterval = 9f, Produces = new[] { Good.Grain }, Wants = new[] { Good.Salt } },
-                    new CitySpec { Name = "Tuzlu", Platform = new Cell(8, 3), EastWest = true, PassengerInterval = 12f, Produces = new[] { Good.Salt }, Wants = new[] { Good.Grain, Good.Coal } },
-                    new CitySpec { Name = "Karadağ", Platform = new Cell(15, 5), EastWest = false, PassengerInterval = 14f, Produces = new[] { Good.Coal }, Wants = new[] { Good.Cotton, Good.Grain } },
-                    new CitySpec { Name = "Pamukova", Platform = new Cell(4, 10), EastWest = true, PassengerInterval = 11f, Produces = new[] { Good.Cotton }, Wants = new[] { Good.Coal, Good.Salt } },
-                    new CitySpec { Name = "Kumkale", Platform = new Cell(13, 10), EastWest = false, PassengerInterval = 7f, Produces = new Good[0], Wants = new[] { Good.Cotton, Good.Salt, Good.Grain } }
-                },
-                StarterRails = new[]
-                {
-                    new PlacedPiece(new Cell(4, 3), ew),
-                    new PlacedPiece(new Cell(5, 3), ew),
-                    new PlacedPiece(new Cell(6, 3), ew),
-                    new PlacedPiece(new Cell(7, 3), ew)
-                },
-                Obstacles = new[]
-                {
-                    new Cell(11, 0), new Cell(11, 1), new Cell(11, 2), new Cell(11, 3), new Cell(11, 4), new Cell(12, 3),
-                    new Cell(8, 7), new Cell(9, 7), new Cell(8, 8), new Cell(9, 8),
-                    new Cell(1, 8), new Cell(17, 2), new Cell(18, 9), new Cell(6, 6), new Cell(16, 12), new Cell(10, 12), new Cell(2, 12)
-                }
+                Id = id, Name = name, Intro = intro, Width = width, Height = height,
+                StartMoney = startMoney, TargetMoney = targetMoney, GoldTime = goldTime, SilverTime = silverTime,
+                Seed = seed, Endless = endless, StartWagons = startWagons, Cities = specs, StarterRails = placed,
+                Obstacles = rocks.ToArray(), Trees = trees.ToArray(), Water = water.ToArray()
             };
+        }
+
+        private static bool Joins(Cell cell, Side side, List<Cell> rails, CitySpec[] specs)
+        {
+            var next = cell.Step(side);
+            if (rails.Contains(next)) return true;
+            bool alongX = side == Side.East || side == Side.West;
+            foreach (var s in specs)
+            {
+                if (s.EastWest != alongX) continue;
+                if (next == s.Platform || next == s.Platform.Step(s.EastWest ? Side.East : Side.North)) return true;
+            }
+            return false;
         }
     }
 }

@@ -85,6 +85,23 @@ namespace Game.Simulation
             Progress = source.Progress;
         }
 
+        /// <summary>Takes over the place of another walker on the same grid without allocating.</summary>
+        public void CopyFrom(TrackWalker source)
+        {
+            Cell = source.Cell;
+            Entry = source.Entry;
+            Exit = source.Exit;
+            Progress = source.Progress;
+        }
+
+        /// <summary>The same spot, facing the other way.</summary>
+        public TrackWalker Reversed()
+        {
+            var copy = new TrackWalker(this) { Entry = Exit, Exit = Entry };
+            copy.Progress = PieceLength - Progress;
+            return copy;
+        }
+
         public TrackWalker Clone() => new TrackWalker(this);
 
         /// <summary>Moves along the rails. Negative distance moves backwards. Returns the signed distance really travelled.</summary>
@@ -134,6 +151,23 @@ namespace Game.Simulation
         public void Sample(out Vector3 position, out Vector3 forward) =>
             TrackGeometry.Sample(Cell, Entry, Exit, _cellSize, Progress, out position, out forward);
 
+        /// <summary>Running into a junction from the side it is not set for pushes it over, so a train never splits across it.</summary>
+        private void AlignJunction()
+        {
+            var piece = _grid[Cell];
+            if (!piece.IsJunction) return;
+            int state = piece.StateFor(Entry, Exit);
+            if (state != piece.State) _grid.Set(Cell, piece.WithState(state));
+        }
+
+        internal void Steer(Side exit)
+        {
+            float t = Progress / PieceLength;
+            Exit = exit;
+            Progress = t * PieceLength;
+            AlignJunction();
+        }
+
         private bool TryEnterAhead()
         {
             if (!_grid.TryNext(Cell, Exit, out var next, out var entry)) return false;
@@ -142,6 +176,7 @@ namespace Game.Simulation
             Cell = next;
             Entry = entry;
             Exit = exit;
+            AlignJunction();
             return true;
         }
 
@@ -153,6 +188,7 @@ namespace Game.Simulation
             Cell = next;
             Entry = entry;
             Exit = exit;
+            AlignJunction();
             return true;
         }
     }

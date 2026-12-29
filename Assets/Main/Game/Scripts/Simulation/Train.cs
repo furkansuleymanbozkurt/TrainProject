@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Game.Collections;
 
 namespace Game.Simulation
 {
@@ -7,6 +8,33 @@ namespace Game.Simulation
     {
         Cargo,
         Passenger
+    }
+
+    public enum UpgradeKind
+    {
+        /// <summary>Top speed.</summary>
+        Engine = 0,
+        /// <summary>Acceleration and a smaller coal bill.</summary>
+        Boiler = 1,
+        /// <summary>Room in every cargo wagon.</summary>
+        Hopper = 2,
+        /// <summary>Better coaches, better fares.</summary>
+        Comfort = 3
+    }
+
+    public static class Upgrades
+    {
+        public const int Count = 4;
+        public const int MaxLevel = 3;
+
+        private static readonly int[] Prices = { 160, 320, 600 };
+        private static readonly string[] Names = { "Motor", "Kazan", "Geniş Kasa", "Konfor" };
+        private static readonly string[] Effects = { "Azami hız artar", "Daha çabuk hızlanır, az kömür yakar", "Yük vagonu +4 birim alır", "Biletler %20 pahalanır" };
+
+        public static string Name(UpgradeKind kind) => Names[(int)kind];
+        public static string Effect(UpgradeKind kind) => Effects[(int)kind];
+        /// <summary>Price of going from <paramref name="level"/> to the next one, or 0 at the top.</summary>
+        public static int Price(int level) => level < MaxLevel ? Prices[level] : 0;
     }
 
     public sealed class Wagon
@@ -19,6 +47,9 @@ namespace Game.Simulation
         public WagonKind Kind { get; }
         public Good Good { get; private set; }
         public int Amount { get; private set; }
+        /// <summary>Extra room from the hopper upgrade.</summary>
+        public int Bonus { get; internal set; }
+        public TrackWalker Walker { get; internal set; }
 
         public Wagon(WagonKind kind)
         {
@@ -26,7 +57,7 @@ namespace Game.Simulation
         }
 
         public IReadOnlyList<Passenger> Riders => _riders;
-        public int Capacity => Kind == WagonKind.Cargo ? CargoCapacity : Seats;
+        public int Capacity => Kind == WagonKind.Cargo ? CargoCapacity + Bonus : Seats;
         public int Load => Kind == WagonKind.Cargo ? Amount : _riders.Count;
         public int Free => Capacity - Load;
         public bool IsEmpty => Load == 0;
@@ -75,37 +106,57 @@ namespace Game.Simulation
         }
     }
 
-    /// <summary>A locomotive and its wagons. Every car rides its own walker the same distance, so the train bends through curves and switches.</summary>
+    /// <summary>
+    /// A locomotive and its wagon chain. Every car rides its own walker the same distance, so the
+    /// train bends through curves and junctions.
+    /// </summary>
     public sealed class Train
     {
         public const int MaxWagons = 6;
         public const float Spacing = 2.9f;
+        /// <summary>Locomotive and tender to the first wagon.</summary>
+        public const float LocoSpacing = 4.1f;
 
-        private const float BaseMaxSpeed = 12f;
-        private const float BaseAcceleration = 5f;
+        private const float BaseMaxSpeed = 9.5f;
+        private const float BaseAcceleration = 4f;
 
-        private readonly List<Wagon> _wagons = new List<Wagon>();
-        private readonly List<TrackWalker> _cars = new List<TrackWalker>();
+        private readonly int[] _upgrades = new int[Upgrades.Count];
 
-        public TrackWalker Head { get; }
+        public TrackWalker Head { get; private set; }
+        public DoublyLinkedList<Wagon> Wagons { get; } = new DoublyLinkedList<Wagon>();
         public float Speed { get; set; }
+        /// <summary>Goes up whenever wagons are added, removed or reordered.</summary>
+        public int Version { get; private set; }
 
         public Train(TrackWalker head)
         {
             Head = head ?? throw new ArgumentNullException(nameof(head));
         }
 
-        public IReadOnlyList<Wagon> Wagons => _wagons;
-        public IReadOnlyList<TrackWalker> Cars => _cars;
+        /// <summary>Puts a bare locomotive somewhere else, when a saved run is restored.</summary>
+        internal void Relocate(TrackWalker head) => Head = head;
 
-        public float MaxSpeed => BaseMaxSpeed - 0.6f * _wagons.Count;
-        public float Acceleration => BaseAcceleration / (1f + 0.12f * _wagons.Count);
+        public TrackWalker Rear => Wagons.Tail != null ? Wagons.Tail.Value.Walker : Head;
+
+        public int UpgradeLevel(UpgradeKind kind) => _upgrades[(int)kind];
+
+        public void SetUpgrade(UpgradeKind kind, int level)
+        {
+            _upgrades[(int)kind] = Math.Clamp(level, 0, Upgrades.MaxLevel);
+            foreach (var w in Wagons) w.Bonus = CargoBonus;
+        }
+
+        private int CargoBonus => 4 * _upgrades[(int)UpgradeKind.Hopper];
+        public float MaxSpeed => BaseMaxSpeed + 2.2f * _upgrades[(int)UpgradeKind.Engine] - 0.45f * Wagons.Count;
+        public float Acceleration => (BaseAcceleration + 1.3f * _upgrades[(int)UpgradeKind.Boiler]) / (1f + 0.1f * Wagons.Count);
+        public float FareFactor => 1f + 0.2f * _upgrades[(int)UpgradeKind.Comfort];
+        public float CoalFactor => 1f - 0.15f * _upgrades[(int)UpgradeKind.Boiler];
 
         public bool IsEmpty
         {
             get
             {
-                foreach (var w in _wagons)
+                foreach (var w in Wagons)
                     if (!w.IsEmpty) return false;
                 return true;
             }
@@ -114,8 +165,16 @@ namespace Game.Simulation
         public int CargoOf(Good good)
         {
             int total = 0;
-            foreach (var w in _wagons)
+            foreach (var w in Wagons)
                 if (w.Kind == WagonKind.Cargo && w.Amount > 0 && w.Good == good) total += w.Amount;
+            return total;
+        }
+
+        public int RoomFor(Good good)
+        {
+            int total = 0;
+            foreach (var w in Wagons)
+                if (w.Accepts(good)) total += w.Free;
             return total;
         }
 
@@ -124,7 +183,7 @@ namespace Game.Simulation
             get
             {
                 int total = 0;
-                foreach (var w in _wagons)
+                foreach (var w in Wagons)
                     if (w.Kind == WagonKind.Passenger) total += w.Free;
                 return total;
             }
@@ -135,32 +194,77 @@ namespace Game.Simulation
             get
             {
                 int total = 0;
-                foreach (var w in _wagons)
+                foreach (var w in Wagons)
                     if (w.Kind == WagonKind.Passenger) total += w.Load;
                 return total;
             }
         }
 
-        /// <summary>Couples a wagon behind the last car. Fails when the rails behind are too short.</summary>
+        /// <summary>Couples a wagon behind the last car. If the rails behind are too short the train first pulls forward.</summary>
         public bool TryAddWagon(WagonKind kind)
         {
-            if (_wagons.Count >= MaxWagons) return false;
+            if (Wagons.Count >= MaxWagons) return false;
 
-            var last = _cars.Count > 0 ? _cars[_cars.Count - 1] : Head;
-            var walker = last.Clone();
-            float moved = walker.Advance(-Spacing);
-            if (moved > -Spacing + 0.001f) return false;
+            float gap = Wagons.Count == 0 ? LocoSpacing : Spacing;
+            var walker = Rear.Clone();
+            float missing = gap + walker.Advance(-gap);
+            if (missing > 0.001f)
+            {
+                var probe = Head.Clone();
+                if (probe.Advance(missing) < missing - 0.001f) return false;
+                Move(missing);
+                walker = Rear.Clone();
+                if (walker.Advance(-gap) > -gap + 0.01f) return false;
+            }
 
-            _wagons.Add(new Wagon(kind));
-            _cars.Add(walker);
+            Wagons.AddLast(new Wagon(kind) { Walker = walker, Bonus = CargoBonus });
+            Version++;
             return true;
+        }
+
+        public void RemoveWagon(LinkedNode<Wagon> node)
+        {
+            Wagons.Remove(node);
+            Respace();
+            Version++;
+        }
+
+        /// <summary>The locomotive runs around to the other end: the chain is reversed and faces back.</summary>
+        public void TurnAround()
+        {
+            Head = Rear.Reversed();
+            Wagons.Reverse();
+            Speed = 0f;
+            Respace();
+            Version++;
+        }
+
+        /// <summary>Throws the junction under a standing locomotive so that it leaves through another side.</summary>
+        internal void SteerHead(Side exit)
+        {
+            if (Head.Exit == exit) return;
+            Head.Steer(exit);
+            Respace();
+        }
+
+        private void Respace()
+        {
+            var ahead = Head;
+            float gap = LocoSpacing;
+            for (var n = Wagons.Head; n != null; n = n.Next)
+            {
+                n.Value.Walker = ahead.Clone();
+                n.Value.Walker.Advance(-gap);
+                ahead = n.Value.Walker;
+                gap = Spacing;
+            }
         }
 
         public bool Occupies(Cell cell)
         {
             if (Head.Cell == cell) return true;
-            foreach (var car in _cars)
-                if (car.Cell == cell) return true;
+            foreach (var w in Wagons)
+                if (w.Walker.Cell == cell) return true;
             return false;
         }
 
@@ -172,19 +276,19 @@ namespace Game.Simulation
         {
             if (distance == 0f) return 0f;
 
-            var leader = distance > 0f || _cars.Count == 0 ? Head : _cars[_cars.Count - 1];
+            var leader = distance > 0f ? Head : Rear;
             float moved = leader.Advance(distance);
 
             if (leader != Head) Head.Advance(moved);
-            foreach (var car in _cars)
-                if (car != leader) car.Advance(moved);
+            foreach (var w in Wagons)
+                if (w.Walker != leader) w.Walker.Advance(moved);
 
             return moved;
         }
 
         public bool Seat(Passenger passenger)
         {
-            foreach (var w in _wagons)
+            foreach (var w in Wagons)
                 if (w.Seat(passenger)) return true;
             return false;
         }

@@ -71,12 +71,53 @@ namespace Game.Simulation
         public EditResult Revert(TrackEditor editor) => editor.Swap(Cell, After, Before, -MoneyDelta);
     }
 
+    /// <summary>Several cells changed by one drag. Checks the whole bill first and rolls back if any cell refuses.</summary>
+    public sealed class BatchCommand : ITrackCommand
+    {
+        private readonly SetPieceCommand[] _parts;
+        private readonly int _total;
+
+        public BatchCommand(SetPieceCommand[] parts)
+        {
+            _parts = parts;
+            foreach (var p in parts) _total += p.MoneyDelta;
+        }
+
+        public EditResult Apply(TrackEditor editor) => Walk(editor, true);
+        public EditResult Revert(TrackEditor editor) => Walk(editor, false);
+
+        private EditResult Walk(TrackEditor editor, bool forward)
+        {
+            int total = forward ? _total : -_total;
+            if (total < 0 && !editor.Wallet.CanPay(-total)) return EditResult.NoMoney;
+
+            for (int i = 0; i < _parts.Length; i++)
+            {
+                var result = Step(editor, i, forward);
+                if (result == EditResult.Ok) continue;
+                while (--i >= 0) Step(editor, i, !forward);
+                return result;
+            }
+
+            editor.Wallet.Add(total);
+            return EditResult.Ok;
+        }
+
+        private EditResult Step(TrackEditor editor, int i, bool forward)
+        {
+            var p = _parts[i];
+            return forward ? editor.Swap(p.Cell, p.Before, p.After, 0) : editor.Swap(p.Cell, p.After, p.Before, 0);
+        }
+    }
+
     /// <summary>Rail building with Ctrl+Z / Ctrl+Y history, backed by two stacks.</summary>
     public sealed class TrackEditor
     {
         public const int StraightPrice = 15;
         public const int CurvePrice = 20;
         public const int SwitchPrice = 50;
+        public const int CrossPrice = 80;
+        public const int BridgePrice = 30;
 
         private readonly ArrayStack<ITrackCommand> _undo = new ArrayStack<ITrackCommand>();
         private readonly ArrayStack<ITrackCommand> _redo = new ArrayStack<ITrackCommand>();
@@ -101,11 +142,25 @@ namespace Game.Simulation
                 case PieceKind.Straight: return StraightPrice;
                 case PieceKind.Curve: return CurvePrice;
                 case PieceKind.Switch: return SwitchPrice;
+                case PieceKind.Cross: return CrossPrice;
                 default: return 0;
             }
         }
 
         public static int Refund(PieceKind kind) => Price(kind) / 2;
+
+        /// <summary>Price on this ground: river cells add a bridge.</summary>
+        public int PriceAt(Cell cell, PieceKind kind) => kind == PieceKind.None ? 0 : Price(kind) + (Grid.IsWater(cell) ? BridgePrice : 0);
+
+        public int RefundAt(Cell cell, PieceKind kind) => PriceAt(cell, kind) / 2;
+
+        /// <summary>Money change of swapping one piece for another: negative is a cost.</summary>
+        public int DeltaFor(Cell cell, PieceKind before, PieceKind after)
+        {
+            // A bridge that is already there is kept, not sold and bought again.
+            if (before != PieceKind.None && after != PieceKind.None) return Refund(before) - Price(after);
+            return RefundAt(cell, before) - PriceAt(cell, after);
+        }
 
         public EditResult Place(Cell cell, TrackPiece piece)
         {
@@ -113,7 +168,7 @@ namespace Game.Simulation
 
             var before = Grid[cell];
             if (before.Kind == piece.Kind && before.Rotation == piece.Rotation) return EditResult.NoChange;
-            return Run(new SetPieceCommand(cell, before, piece, Refund(before.Kind) - Price(piece.Kind)));
+            return Run(new SetPieceCommand(cell, before, piece, DeltaFor(cell, before.Kind, piece.Kind)));
         }
 
         public EditResult Remove(Cell cell)
@@ -121,7 +176,24 @@ namespace Game.Simulation
             var before = Grid[cell];
             if (!Grid.InBounds(cell)) return EditResult.OutOfBounds;
             if (before.IsEmpty) return EditResult.NothingToDo;
-            return Run(new SetPieceCommand(cell, before, TrackPiece.Empty, Refund(before.Kind)));
+            return Run(new SetPieceCommand(cell, before, TrackPiece.Empty, DeltaFor(cell, before.Kind, PieceKind.None)));
+        }
+
+        /// <summary>Lays a planned run of rails as one step of the history: all of it or nothing.</summary>
+        public EditResult Place(TrackPlan plan)
+        {
+            if (plan.Result != EditResult.Ok) return plan.Result;
+            var parts = new SetPieceCommand[plan.ChangeCount];
+            int n = 0;
+            for (int i = 0; i < plan.Count; i++)
+            {
+                if (!plan.Changes(i)) continue;
+                var cell = plan.CellAt(i);
+                var before = Grid[cell];
+                var after = plan.PieceAt(i);
+                parts[n++] = new SetPieceCommand(cell, before, after, DeltaFor(cell, before.Kind, after.Kind));
+            }
+            return Run(new BatchCommand(parts));
         }
 
         public EditResult Undo()
@@ -156,7 +228,7 @@ namespace Game.Simulation
         public EditResult ToggleSwitch(Cell cell)
         {
             var piece = Grid[cell];
-            if (piece.Kind != PieceKind.Switch) return EditResult.NothingToDo;
+            if (!piece.IsJunction) return EditResult.NothingToDo;
             if (_isUnderTrain != null && _isUnderTrain(cell)) return EditResult.UnderTrain;
             Grid.Set(cell, piece.Toggled());
             return EditResult.Ok;

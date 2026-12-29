@@ -1,208 +1,302 @@
+using System.Collections.Generic;
 using Game.Simulation;
 using UnityEngine;
 
 namespace Game.Runtime
 {
-    /// <summary>Static scenery for a session: sand with a faint build grid, towns by their platforms, rocks on blocked cells, dunes around the edge.</summary>
+    /// <summary>The land around the rails: faceted steppe, river, rocks, poplars and the towns.</summary>
     public sealed class WorldView : MonoBehaviour
     {
-        private Texture2D _gridTexture;
-        private Material _groundMaterial;
+        private const float Cell = GameSession.CellSize;
+        private const float Step = 2f;
+        private const float Margin = 72f;
+        private const float WaterLevel = -0.5f;
+
+        private readonly MeshForge _forge = new MeshForge();
+        private Transform[] _decor;
+        private TownView[] _towns;
+        private GameSession _session;
+        private bool[] _wet;
+        private bool _river;
+        private ParticleSystem _dust;
+        private float _width, _depth;
 
         public Transform[] CityAnchors { get; private set; }
 
         public void Build(GameSession session)
         {
-            Clear();
-
-            float size = GameSession.CellSize;
+            _session = session;
             var grid = session.Grid;
-            var rng = new System.Random(session.Level.Seed);
+            _width = grid.Width * Cell;
+            _depth = grid.Height * Cell;
+            _wet = new bool[grid.CellCount];
+            foreach (var c in session.Level.Water)
+            {
+                _wet[grid.Index(c)] = true;
+                _river = true;
+            }
 
-            BuildGround(grid.Width * size, grid.Height * size, grid.Width, grid.Height);
+            BuildGround(session.Level.Seed);
+            if (_river) BuildWater();
+            BuildObstacles(session.Level);
+            BuildSurroundings(session.Level.Seed);
+
+            _decor = new Transform[grid.CellCount];
+            for (int y = 0; y < grid.Height; y++)
+                for (int x = 0; x < grid.Width; x++)
+                    BuildDecor(new Cell(x, y), session.Level.Seed);
 
             CityAnchors = new Transform[session.Cities.Length];
-            foreach (var city in session.Cities) CityAnchors[city.Index] = BuildCity(city, rng);
-
-            foreach (var cell in session.Level.Obstacles) BuildRocks(cell, rng);
-            BuildBorder(grid.Width, grid.Height, rng);
-        }
-
-        private void Clear()
-        {
-            for (int i = transform.childCount - 1; i >= 0; i--) Destroy(transform.GetChild(i).gameObject);
-        }
-
-        private void OnDestroy()
-        {
-            if (_gridTexture != null) Destroy(_gridTexture);
-            if (_groundMaterial != null) Destroy(_groundMaterial);
-        }
-
-        private void BuildGround(float width, float depth, int cellsX, int cellsY)
-        {
-            if (_gridTexture == null)
+            _towns = new TownView[session.Cities.Length];
+            foreach (var city in session.Cities)
             {
-                const int res = 64;
-                _gridTexture = new Texture2D(res, res, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 4 };
-                var pixels = new Color[res * res];
-                for (int y = 0; y < res; y++)
-                    for (int x = 0; x < res; x++)
+                var town = new GameObject($"Town {city.Name}").AddComponent<TownView>();
+                town.transform.SetParent(transform, false);
+                town.Bind(city, _forge);
+                _towns[city.Index] = town;
+                CityAnchors[city.Index] = town.Anchor;
+            }
+        }
+
+        public void ShowDecor(Cell cell, bool visible)
+        {
+            if (_decor == null) return;
+            var d = _decor[_session.Grid.Index(cell)];
+            if (d != null) d.gameObject.SetActive(visible);
+        }
+
+        /// <summary>A puff of dust where rails were laid.</summary>
+        public void Dust(Cell cell)
+        {
+            if (_dust == null)
+            {
+                _dust = TrainView.BuildParticles("Dust", transform, Vector3.zero, new Color(0.88f, 0.73f, 0.53f, 0.7f), 0.8f, 1.2f, new Vector2(0.8f, 1.6f), 1.8f);
+                var emission = _dust.emission;
+                emission.rateOverTime = 0f;
+                var shape = _dust.shape;
+                shape.shapeType = ParticleSystemShapeType.Circle;
+                shape.radius = 1.8f;
+            }
+            _dust.transform.localPosition = TrackGeometry.CellCenter(cell, Cell).ToUnity() + Vector3.up * 0.3f;
+            _dust.Emit(7);
+        }
+
+        public void GrowTown(City city) => _towns[city.Index].Rebuild(true);
+
+        // ----- ground -----
+
+        private bool Wet(int x, int y)
+        {
+            // The river runs on past the edge of the map.
+            var grid = _session.Grid;
+            return _wet[Mathf.Clamp(y, 0, grid.Height - 1) * grid.Width + Mathf.Clamp(x, 0, grid.Width - 1)];
+        }
+
+        private float Height(float x, float z)
+        {
+            float bed = 0f;
+            if (_river)
+            {
+                int cx = Mathf.FloorToInt(x / Cell), cy = Mathf.FloorToInt(z / Cell);
+                float dry = float.MaxValue;
+                for (int i = -1; i <= 1; i++)
+                    for (int j = -1; j <= 1; j++)
                     {
-                        bool line = x == 0 || y == 0;
-                        float grain = Mathf.PerlinNoise(x * 0.21f, y * 0.21f) * 0.06f;
-                        Color c = line ? Color.Lerp(Palette.Sand, Palette.SandDark, 0.55f) : Palette.Sand * (0.97f + grain);
-                        c.a = 1f;
-                        pixels[y * res + x] = c;
+                        if (Wet(cx + i, cy + j)) continue;
+                        float px = Mathf.Clamp(x, (cx + i) * Cell, (cx + i + 1) * Cell);
+                        float pz = Mathf.Clamp(z, (cy + j) * Cell, (cy + j + 1) * Cell);
+                        dry = Mathf.Min(dry, (x - px) * (x - px) + (z - pz) * (z - pz));
                     }
-                _gridTexture.SetPixels(pixels);
-                _gridTexture.Apply(true);
-
-                _groundMaterial = new Material(Palette.LitShader());
-                _groundMaterial.mainTexture = _gridTexture;
-                if (_groundMaterial.HasProperty("_BaseMap")) _groundMaterial.SetTexture("_BaseMap", _gridTexture);
-                if (_groundMaterial.HasProperty("_Smoothness")) _groundMaterial.SetFloat("_Smoothness", 0f);
-                _groundMaterial.mainTextureScale = new Vector2(cellsX, cellsY);
-                if (_groundMaterial.HasProperty("_BaseMap")) _groundMaterial.SetTextureScale("_BaseMap", new Vector2(cellsX, cellsY));
+                bed = -1.5f * Mathf.SmoothStep(0f, 1f, Mathf.Sqrt(dry) / 2f);
+                if (bed < -0.05f) return bed;
             }
 
-            var board = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            board.name = "Build Area";
-            Destroy(board.GetComponent<Collider>());
-            board.transform.SetParent(transform, false);
-            board.transform.localPosition = new Vector3(width * 0.5f, 0.005f, depth * 0.5f);
-            board.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            board.transform.localScale = new Vector3(width, depth, 1f);
-            board.GetComponent<Renderer>().sharedMaterial = _groundMaterial;
-
-            // Wide plain under and around the build area.
-            Palette.Prim(PrimitiveType.Cube, transform, new Vector3(width * 0.5f, -0.25f, depth * 0.5f), new Vector3(width + 200f, 0.5f, depth + 200f), Palette.SandDark, "Plain");
+            float dx = Mathf.Max(0f, Mathf.Max(-x, x - _width)), dz = Mathf.Max(0f, Mathf.Max(-z, z - _depth));
+            float away = Mathf.Sqrt(dx * dx + dz * dz);
+            if (away < 2f) return 0f;
+            float hills = Mathf.PerlinNoise(x * 0.035f + 40f, z * 0.035f + 90f);
+            float amount = Mathf.Clamp01((away - 2f) / 26f);
+            // The far side may rise, the near side stays low so that it never hides the map.
+            float far = Mathf.Clamp01((x - _width) / 30f) + Mathf.Clamp01((z - _depth) / 30f);
+            float riverGap = _river ? Mathf.Clamp01(NearestRiver(x, z) / 14f) : 1f;
+            return amount * riverGap * (hills * hills * (3f + 9f * Mathf.Clamp01(far)));
         }
 
-        private Transform BuildCity(City city, System.Random rng)
+        private float NearestRiver(float x, float z)
         {
-            float size = GameSession.CellSize;
-            var root = new GameObject($"Town {city.Name}").transform;
-            root.SetParent(transform, false);
-
-            Vector3 a = TrackGeometry.CellCenter(city.Platform, size).ToUnity();
-            Vector3 b = TrackGeometry.CellCenter(city.PlatformEnd, size).ToUnity();
-            Vector3 mid = (a + b) * 0.5f;
-            Vector3 along = (b - a).normalized;
-            Vector3 lotDir = city.EastWest ? Vector3.forward : Vector3.right;
-            float yaw = city.EastWest ? 0f : 90f;
-            Quaternion facing = Quaternion.Euler(0f, yaw, 0f);
-
-            // Platform slab along the track, on the town side.
-            Vector3 platform = mid + lotDir * 2.3f + Vector3.up * 0.25f;
-            var slab = Palette.Prim(PrimitiveType.Cube, root, platform, Vector3.one, Palette.Stone, "Platform", facing);
-            slab.transform.localScale = new Vector3(11f, 0.5f, 1.4f);
-            Palette.Prim(PrimitiveType.Cube, root, platform + Vector3.up * 1.6f + lotDir * 0.2f, new Vector3(6f, 0.15f, 1.6f), Palette.Rust, "Canopy", facing);
-            for (int i = -1; i <= 1; i += 2)
-                Palette.Prim(PrimitiveType.Cylinder, root, platform + along * (2.6f * i) + Vector3.up * 0.8f + lotDir * 0.4f, new Vector3(0.15f, 0.8f, 0.15f), Palette.Wood, "Post");
-
-            // Station house and town houses on the two lots.
-            Vector3 lotA = TrackGeometry.CellCenter(city.Platform.Step(city.EastWest ? Side.North : Side.East), size).ToUnity();
-            Vector3 lotB = TrackGeometry.CellCenter(city.PlatformEnd.Step(city.EastWest ? Side.North : Side.East), size).ToUnity();
-            House(root, lotA - lotDir * 0.6f, facing, 3.2f, 2.2f, Palette.Adobe, Palette.Clay);
-            House(root, lotB + along * 0.8f + lotDir * 0.4f, facing, 2.4f, 1.8f, Palette.Cream, Palette.Rust);
-            House(root, lotB - along * 1.6f + lotDir * 1.6f, facing, 1.8f, 1.4f, Palette.Adobe, Palette.Clay);
-            WaterTower(root, lotA + along * -1.8f + lotDir * 1.8f);
-
-            Vector3 yard = lotA + along * 1.4f + lotDir * 1.6f;
-            foreach (Good good in System.Enum.GetValues(typeof(Good)))
-                if (city.Produces(good)) Industry(root, yard, good, rng);
-
-            var anchor = new GameObject("Label Anchor").transform;
-            anchor.SetParent(root, false);
-            anchor.localPosition = mid + lotDir * 3f + Vector3.up * 5f;
-            return anchor;
+            int cx = Mathf.FloorToInt(x / Cell), cy = Mathf.FloorToInt(z / Cell);
+            for (int d = 0; d < 4; d++)
+                if (Wet(cx + d, cy) || Wet(cx - d, cy) || Wet(cx, cy + d) || Wet(cx, cy - d)) return Mathf.Max(0f, (d - 1) * Cell);
+            return 100f;
         }
 
-        private static void House(Transform root, Vector3 at, Quaternion facing, float width, float height, Color wall, Color roof)
+        private void BuildGround(int seed)
         {
-            Palette.Prim(PrimitiveType.Cube, root, at + Vector3.up * (height * 0.5f), new Vector3(width, height, width * 0.8f), wall, "House", facing);
-            var r = Palette.Prim(PrimitiveType.Cube, root, at + Vector3.up * (height + 0.2f), new Vector3(width * 1.08f, 0.4f, width * 0.9f), roof, "Roof", facing);
-            Palette.Prim(PrimitiveType.Cube, root, at + facing * new Vector3(0f, height * 0.35f, -width * 0.41f), new Vector3(width * 0.25f, height * 0.6f, 0.05f), Palette.Wood, "Door", facing);
-            r.transform.localScale = new Vector3(width * 1.08f, 0.4f, width * 0.9f);
-        }
+            Color[] shades = { Palette.Hex(0xDDAF76), Palette.Hex(0xE1B47B), Palette.Hex(0xDAAB70), Palette.Hex(0xE4B980), Palette.Hex(0xD6AE6C), Palette.Hex(0xCBAA66) };
+            Color bank = Palette.Hex(0xB98A56), mud = Palette.Hex(0x8C6B4A);
+            int nx = Mathf.CeilToInt((_width + 2f * Margin) / Step), nz = Mathf.CeilToInt((_depth + 2f * Margin) / Step);
 
-        private static void WaterTower(Transform root, Vector3 at)
-        {
-            for (int i = 0; i < 4; i++)
-            {
-                Vector3 leg = new Vector3(i < 2 ? -0.5f : 0.5f, 1.2f, i % 2 == 0 ? -0.5f : 0.5f);
-                Palette.Prim(PrimitiveType.Cylinder, root, at + leg, new Vector3(0.12f, 1.2f, 0.12f), Palette.Wood, "Leg");
-            }
-            Palette.Prim(PrimitiveType.Cylinder, root, at + Vector3.up * 3f, new Vector3(1.6f, 0.7f, 1.6f), Palette.Wood, "Tank");
-            Palette.Prim(PrimitiveType.Cylinder, root, at + Vector3.up * 3.8f, new Vector3(1.75f, 0.1f, 1.75f), Palette.Iron, "Lid");
-        }
-
-        private static void Industry(Transform root, Vector3 at, Good good, System.Random rng)
-        {
-            Color c = Palette.GoodColor(good);
-            switch (good)
-            {
-                case Good.Coal:
-                    Palette.Prim(PrimitiveType.Cube, root, at + Vector3.up * 1.8f, new Vector3(0.9f, 3.6f, 0.9f), Palette.Wood, "Headframe");
-                    Palette.Prim(PrimitiveType.Sphere, root, at + new Vector3(1.2f, 0.3f, 0.6f), new Vector3(1.8f, 0.9f, 1.6f), c, "Coal Heap");
-                    break;
-                case Good.Grain:
-                    Palette.Prim(PrimitiveType.Cylinder, root, at + Vector3.up * 1.6f, new Vector3(1.3f, 1.6f, 1.3f), Palette.Cream, "Silo");
-                    Palette.Prim(PrimitiveType.Sphere, root, at + Vector3.up * 3.2f, new Vector3(1.3f, 0.7f, 1.3f), Palette.Rust, "Silo Cap");
-                    break;
-                case Good.Cotton:
-                    for (int i = 0; i < 4; i++)
-                        Palette.Prim(PrimitiveType.Cube, root, at + new Vector3((i % 2) * 0.9f, 0.4f + (i / 2) * 0.8f, 0f), new Vector3(0.8f, 0.7f, 1f), c, "Bale");
-                    break;
-                default:
-                    for (int i = 0; i < 3; i++)
-                        Palette.Prim(PrimitiveType.Sphere, root, at + new Vector3(i * 0.9f - 0.9f, 0.3f, (float)rng.NextDouble() * 0.6f), new Vector3(1f, 0.7f, 1f), c, "Salt Pile");
-                    break;
-            }
-        }
-
-        private void BuildRocks(Cell cell, System.Random rng)
-        {
-            Vector3 center = TrackGeometry.CellCenter(cell, GameSession.CellSize).ToUnity();
-            int count = 2 + rng.Next(2);
-            for (int i = 0; i < count; i++)
-            {
-                Vector3 offset = new Vector3((float)rng.NextDouble() * 3f - 1.5f, 0f, (float)rng.NextDouble() * 3f - 1.5f);
-                float s = 1.6f + (float)rng.NextDouble() * 2.2f;
-                var rot = Quaternion.Euler((float)rng.NextDouble() * 20f, (float)rng.NextDouble() * 360f, (float)rng.NextDouble() * 20f);
-                Palette.Prim(PrimitiveType.Cube, transform, center + offset + Vector3.up * (s * 0.3f), new Vector3(s, s * 0.8f, s * 0.9f), i == 0 ? Palette.Rock : Palette.Clay, "Rock", rot);
-            }
-        }
-
-        private void BuildBorder(int cellsX, int cellsY, System.Random rng)
-        {
-            float size = GameSession.CellSize;
-            float w = cellsX * size;
-            float d = cellsY * size;
-            for (int i = 0; i < 70; i++)
-            {
-                float t = (float)rng.NextDouble();
-                int edge = rng.Next(4);
-                float out1 = 2f + (float)rng.NextDouble() * 14f;
-                Vector3 p = edge == 0 ? new Vector3(t * w, 0f, -out1)
-                          : edge == 1 ? new Vector3(t * w, 0f, d + out1)
-                          : edge == 2 ? new Vector3(-out1, 0f, t * d)
-                          : new Vector3(w + out1, 0f, t * d);
-
-                if (rng.NextDouble() < 0.3)
+            // Shaken grid points: no visible squares, and river banks that wander a little.
+            var points = new Vector3[(nx + 1) * (nz + 1)];
+            for (int j = 0; j <= nz; j++)
+                for (int i = 0; i <= nx; i++)
                 {
-                    float h = 1.5f + (float)rng.NextDouble() * 1.5f;
-                    Palette.Prim(PrimitiveType.Cylinder, transform, p + Vector3.up * h * 0.5f, new Vector3(0.45f, h * 0.5f, 0.45f), Palette.Cactus, "Cactus");
-                    Palette.Prim(PrimitiveType.Cylinder, transform, p + new Vector3(0.45f, h * 0.55f, 0f), new Vector3(0.3f, 0.45f, 0.3f), Palette.Cactus, "Arm", Quaternion.Euler(0f, 0f, 30f));
+                    float x = -Margin + (i + (MeshForge.Hash(i, j, seed + 40) - 0.5f) * 0.72f) * Step;
+                    float z = -Margin + (j + (MeshForge.Hash(i, j, seed + 41) - 0.5f) * 0.72f) * Step;
+                    points[j * (nx + 1) + i] = new Vector3(x, Height(x, z), z);
                 }
-                else
+
+            for (int j = 0; j < nz; j++)
+                for (int i = 0; i < nx; i++)
                 {
-                    float s = 3f + (float)rng.NextDouble() * 6f;
-                    Palette.Prim(PrimitiveType.Sphere, transform, p, new Vector3(s * 1.6f, s * 0.5f, s), Palette.SandDark, "Dune",
-                        Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f));
+                    Vector3 P(int a, int b) => points[b * (nx + 1) + a];
+                    Vector3 p00 = P(i, j), p10 = P(i + 1, j), p01 = P(i, j + 1), p11 = P(i + 1, j + 1);
+                    Vector3 below = (p00 + p11) * 0.5f - Vector3.up * 50f;
+                    for (int half = 0; half < 2; half++)
+                    {
+                        float low = half == 0 ? Mathf.Min(p00.y, Mathf.Min(p10.y, p11.y)) : Mathf.Min(p00.y, Mathf.Min(p01.y, p11.y));
+                        float patch = Mathf.PerlinNoise(p00.x * 0.045f + seed, p00.z * 0.045f + 7f);
+                        float grain = MeshForge.Hash(i, j, seed + half);
+                        int shade = Mathf.Clamp((int)(patch * 5.6f + grain * 0.9f - 0.5f), 0, shades.Length - 1);
+                        _forge.Paint(low < -0.7f ? mud : low < -0.05f ? bank : shades[shade]);
+                        if (half == 0) _forge.Tri(p00, p10, p11, below);
+                        else _forge.Tri(p00, p01, p11, below);
+                    }
+                }
+            _forge.Build("Ground", transform, false);
+        }
+
+        private void BuildWater()
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            go.name = "River";
+            Destroy(go.GetComponent<Collider>());
+            go.transform.SetParent(transform, false);
+            go.transform.localPosition = new Vector3(_width * 0.5f, WaterLevel, _depth * 0.5f);
+            go.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            go.transform.localScale = new Vector3(_width + 2f * Margin, _depth + 2f * Margin, 1f);
+            var r = go.GetComponent<Renderer>();
+            r.sharedMaterial = VisualKit.Instance.water;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
+        // ----- rocks and plants -----
+
+        private void BuildObstacles(LevelDefinition level)
+        {
+            foreach (var c in level.Obstacles)
+            {
+                Vector3 center = TrackGeometry.CellCenter(c, Cell).ToUnity();
+                int seed = c.X * 57 + c.Y * 131 + level.Seed;
+                int near = 0;
+                foreach (var o in level.Obstacles) if (o.ManhattanTo(c) == 1) near++;
+                Mesa(center, 2.7f + 0.35f * Mathf.Min(near, 2), 2f + near * 0.6f + MeshForge.Hash(seed, 1, 1) * 1.3f, seed);
+            }
+            foreach (var c in level.Trees)
+            {
+                Vector3 center = TrackGeometry.CellCenter(c, Cell).ToUnity();
+                int seed = c.X * 91 + c.Y * 17 + level.Seed;
+                for (int i = 0; i < 5; i++)
+                {
+                    float a = i * 1.257f + MeshForge.Hash(seed, i, 0);
+                    float r = i == 0 ? 0f : 1.5f + MeshForge.Hash(seed, i, 1) * 0.7f;
+                    Tree(center + new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r), 0.8f + MeshForge.Hash(seed, i, 2) * 0.5f, seed + i, i % 3 != 0);
                 }
             }
+            if (level.Obstacles.Length + level.Trees.Length > 0) _forge.Build("Obstacles", transform);
+        }
+
+        /// <summary>Layered sandstone block.</summary>
+        private void Mesa(Vector3 center, float radius, float height, int seed)
+        {
+            Color[] bands = { Palette.Hex(0x9C5F40), Palette.Hex(0xB87650), Palette.Hex(0x8B5239), Palette.Hex(0xC78C60) };
+            _forge.Matrix = Matrix4x4.identity;
+            const int sides = 9;
+            int layers = Mathf.Max(3, Mathf.RoundToInt(height / 0.8f));
+
+            Vector3 P(int layer, int side)
+            {
+                side %= sides;
+                float a = side * Mathf.PI * 2f / sides;
+                float taper = 1f - 0.38f * Mathf.Pow((float)layer / layers, 1.4f);
+                float ledge = layer % 2 == 0 ? 1f : 0.94f;
+                float k = radius * taper * ledge * (0.86f + 0.26f * MeshForge.Hash(seed, side, 0) + 0.08f * MeshForge.Hash(seed, side, layer));
+                return center + new Vector3(Mathf.Cos(a) * k, height * layer / layers + (layer > 0 ? 0.25f * MeshForge.Hash(seed, layer, side + 20) : -0.2f), Mathf.Sin(a) * k);
+            }
+
+            for (int l = 0; l < layers; l++)
+            {
+                Vector3 inside = center + Vector3.up * (height * (l + 0.5f) / layers);
+                for (int s = 0; s < sides; s++)
+                    _forge.Paint(bands[(l + seed) % bands.Length & 3]).Quad(P(l, s), P(l, s + 1), P(l + 1, s + 1), P(l + 1, s), inside);
+            }
+            Vector3 top = center + Vector3.up * (height + 0.3f);
+            for (int s = 0; s < sides; s++) _forge.Paint(s % 2 == 0 ? Palette.Hex(0xD9A26E) : Palette.Hex(0xD2986A)).Tri(top, P(layers, s), P(layers, s + 1), center);
+
+            for (int i = 0; i < 3; i++)
+            {
+                float a = MeshForge.Hash(seed, i, 50) * 6.28f;
+                float r = 0.35f + 0.4f * MeshForge.Hash(seed, i, 51);
+                _forge.Paint(bands[i]).Blob(center + new Vector3(Mathf.Cos(a), 0.05f, Mathf.Sin(a)) * (radius * 0.98f), new Vector3(r, r * 0.8f, r), 0.25f, seed + i, 3, 6);
+            }
+        }
+
+        private void Tree(Vector3 foot, float scale, int seed, bool poplar)
+        {
+            TownView.Tree(_forge, foot, scale, seed, poplar);
+        }
+
+        private void BuildDecor(Cell cell, int seed)
+        {
+            var grid = _session.Grid;
+            if (grid.UseOf(cell) != CellUse.Free) return;
+            int id = cell.X * 73 + cell.Y * 179 + seed;
+            int n = (int)(MeshForge.Hash(id, 0, 0) * 5f) - 1;
+            if (n <= 0) return;
+
+            Vector3 corner = new Vector3(cell.X * Cell, 0f, cell.Y * Cell);
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 at = corner + new Vector3(0.7f + 4.6f * MeshForge.Hash(id, i, 1), 0f, 0.7f + 4.6f * MeshForge.Hash(id, i, 2));
+                float kind = MeshForge.Hash(id, i, 3);
+                if (kind < 0.62f) Tuft(at, 0.7f + 0.6f * MeshForge.Hash(id, i, 4), id + i);
+                else if (kind < 0.82f) _forge.Paint(kind < 0.72f ? Palette.Leaf : Palette.LeafDark).Blob(at + Vector3.up * 0.18f, new Vector3(0.42f, 0.32f, 0.42f), 0.25f, id + i, 3, 6);
+                else _forge.Paint(Palette.Hex(0xB98962)).Blob(at + Vector3.up * 0.06f, new Vector3(0.36f, 0.22f, 0.28f), 0.3f, id + i, 3, 6);
+            }
+            _decor[grid.Index(cell)] = _forge.Build($"Decor {cell}", transform);
+        }
+
+        private void Tuft(Vector3 at, float scale, int seed)
+        {
+            for (int k = 0; k < 5; k++)
+            {
+                float a = k * 1.256f + MeshForge.Hash(seed, k, 9);
+                Vector3 lean = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                _forge.Paint(k % 2 == 0 ? Palette.Grass : Palette.Hex(0xCDB765));
+                _forge.Tube(at + lean * 0.06f, at + (lean * 0.28f + Vector3.up * (0.55f + 0.2f * (k % 2))) * scale, 0.055f, 0f, 3, false);
+            }
+        }
+
+        private void BuildSurroundings(int seed)
+        {
+            for (int i = 0; i < 90; i++)
+            {
+                float x = -Margin * 0.8f + MeshForge.Hash(seed, i, 1) * (_width + 1.6f * Margin);
+                float z = -Margin * 0.8f + MeshForge.Hash(seed, i, 2) * (_depth + 1.6f * Margin);
+                float dx = Mathf.Max(-x, x - _width), dz = Mathf.Max(-z, z - _depth);
+                float away = Mathf.Max(dx, dz);
+                if (away < 5f || Height(x, z) < 0f || (_river && NearestRiver(x, z) < 6f)) continue;
+
+                bool far = x > _width || z > _depth;
+                Vector3 at = new Vector3(x, Height(x, z) - 0.15f, z);
+                float pick = MeshForge.Hash(seed, i, 3);
+                if (far && away > 14f && pick < 0.45f) Mesa(at, 4f + 6f * pick, 4f + 12f * MeshForge.Hash(seed, i, 4), seed + i);
+                else if (pick < 0.75f)
+                    for (int k = 0; k < 3; k++)
+                        Tree(at + new Vector3(MeshForge.Hash(i, k, 5) * 4f, 0f, MeshForge.Hash(i, k, 6) * 4f - 2f), 0.8f + 0.5f * MeshForge.Hash(i, k, 7), seed + i * 3 + k, pick < 0.6f);
+                else _forge.Paint(Palette.Hex(0xA66B49)).Blob(at + Vector3.up * 0.3f, new Vector3(1.4f, 1f, 1.1f) * (0.6f + pick * 0.6f), 0.3f, seed + i, 4, 7);
+            }
+            _forge.Build("Surroundings", transform);
         }
     }
 }
