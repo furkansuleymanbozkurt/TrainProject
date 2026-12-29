@@ -3,32 +3,6 @@ using Game.Collections;
 
 namespace Game.Simulation
 {
-    public enum Good
-    {
-        Coal = 0,
-        Grain = 1,
-        Cotton = 2,
-        Salt = 3
-    }
-
-    public static class Goods
-    {
-        public const int Count = 4;
-
-        private static readonly string[] Names = { "Kömür", "Tahıl", "Pamuk", "Tuz" };
-        private static readonly int[] BasePrices = { 12, 10, 16, 14 };
-
-        public static string Name(Good good) => Names[(int)good];
-        public static int BasePrice(Good good) => BasePrices[(int)good];
-    }
-
-    public enum Demand
-    {
-        Produces,
-        Neutral,
-        Wants
-    }
-
     public readonly struct Passenger
     {
         public readonly int From;
@@ -54,6 +28,9 @@ namespace Game.Simulation
         private const float ProduceFactor = 0.6f;
         private const float WantFactor = 1.9f;
         private const float PressurePerUnit = 0.012f;
+        private const float LevelBonus = 0.1f;
+        private const int TownPoints = 40;
+        private const int CityPoints = 110;
         private const float MaxPressure = 0.6f;
         private const float RecoveryPerSecond = 0.01f;
 
@@ -62,6 +39,22 @@ namespace Game.Simulation
         private readonly float[] _shortage = new float[Goods.Count];
         private readonly RingQueue<Passenger> _waiting = new RingQueue<Passenger>(MaxWaiting);
         private float _passengerTimer;
+
+        public const int MaxLevel = 3;
+
+        /// <summary>Grows with every delivery: goods the town wants and travellers who arrive.</summary>
+        public int Growth { get; private set; }
+        public int Level => Growth >= CityPoints ? 3 : Growth >= TownPoints ? 2 : 1;
+        public float LevelProgress => Level == 3 ? 1f : Level == 2 ? (Growth - TownPoints) / (float)(CityPoints - TownPoints) : Growth / (float)TownPoints;
+        public string Rank => Level == 3 ? "Şehir" : Level == 2 ? "Kasaba" : "Köy";
+
+        /// <summary>Adds deliveries; true when the town reaches a new level.</summary>
+        public bool Grow(int points)
+        {
+            int before = Level;
+            Growth += points;
+            return Level > before;
+        }
 
         public int Index { get; }
         public string Name { get; }
@@ -105,7 +98,7 @@ namespace Game.Simulation
         public int SellPrice(Good good)
         {
             float factor = _demand[(int)good] == Demand.Wants ? WantFactor : _demand[(int)good] == Demand.Produces ? ProduceFactor * 0.8f : 1f;
-            float price = Goods.BasePrice(good) * factor * (1f - _glut[(int)good]);
+            float price = Goods.BasePrice(good) * factor * (1f + LevelBonus * (Level - 1)) * (1f - _glut[(int)good]);
             return Math.Max(1, (int)MathF.Round(price));
         }
 
@@ -128,12 +121,36 @@ namespace Game.Simulation
 
             _passengerTimer -= dt;
             if (_passengerTimer > 0f) return;
-            _passengerTimer += PassengerInterval;
+            _passengerTimer += PassengerInterval * (1f - 0.2f * (Level - 1));
 
             if (_waiting.Count >= MaxWaiting) return;
             int to = pickDestination();
             if (to < 0 || to == Index) return;
             _waiting.Enqueue(new Passenger(Index, to, fareTo(to)));
+        }
+
+        public CitySave Save()
+        {
+            var save = new CitySave { growth = Growth, glut = (float[])_glut.Clone(), shortage = (float[])_shortage.Clone(), waiting = new RiderSave[_waiting.Count] };
+            for (int i = 0; i < save.waiting.Length; i++)
+            {
+                var p = _waiting.Dequeue();
+                save.waiting[i] = new RiderSave(p);
+                _waiting.Enqueue(p);
+            }
+            return save;
+        }
+
+        public void Load(CitySave save)
+        {
+            Growth = save.growth;
+            for (int i = 0; i < Goods.Count && i < save.glut.Length; i++)
+            {
+                _glut[i] = save.glut[i];
+                _shortage[i] = save.shortage[i];
+            }
+            _waiting.Clear();
+            foreach (var r in save.waiting) AddWaiting(r.ToPassenger());
         }
 
         public void AddWaiting(Passenger passenger)

@@ -7,7 +7,9 @@ namespace Game.Simulation
     {
         Free = 0,
         Station = 1,
-        Blocked = 2
+        Blocked = 2,
+        /// <summary>River: buildable, but every piece needs a bridge.</summary>
+        Water = 3
     }
 
     /// <summary>Rectangular map of rail pieces. Station cells keep a fixed straight piece, blocked cells take none.</summary>
@@ -38,7 +40,9 @@ namespace Game.Simulation
 
         public CellUse UseOf(Cell cell) => InBounds(cell) ? _use[Index(cell)] : CellUse.Blocked;
 
-        public bool IsBuildable(Cell cell) => InBounds(cell) && _use[Index(cell)] == CellUse.Free;
+        public bool IsBuildable(Cell cell) => InBounds(cell) && (_use[Index(cell)] == CellUse.Free || _use[Index(cell)] == CellUse.Water);
+
+        public bool IsWater(Cell cell) => InBounds(cell) && _use[Index(cell)] == CellUse.Water;
 
         public void Set(Cell cell, TrackPiece piece)
         {
@@ -61,6 +65,21 @@ namespace Game.Simulation
             if (!InBounds(cell)) return;
             Set(cell, TrackPiece.Empty);
             _use[Index(cell)] = CellUse.Blocked;
+        }
+
+        public void MarkWater(Cell cell)
+        {
+            if (InBounds(cell) && _use[Index(cell)] == CellUse.Free) _use[Index(cell)] = CellUse.Water;
+        }
+
+        /// <summary>The sides of a cell whose rail really continues into a neighbour.</summary>
+        public int JoinedSides(Cell cell)
+        {
+            var piece = this[cell];
+            int mask = 0;
+            for (int s = 0; s < 4; s++)
+                if (piece.HasSide((Side)s) && TryNext(cell, (Side)s, out _, out _)) mask |= 1 << s;
+            return mask;
         }
 
         /// <summary>Next cell when leaving <paramref name="cell"/> through <paramref name="exit"/>, if a piece there accepts it.</summary>
@@ -106,6 +125,6 @@ namespace Game.Simulation
 
         public int CellCount => _pieces.Length;
 
-        private int Index(Cell cell) => cell.Y * Width + cell.X;
+        public int Index(Cell cell) => cell.Y * Width + cell.X;
     }
 }
