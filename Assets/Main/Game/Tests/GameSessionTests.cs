@@ -107,6 +107,8 @@ public class GameSessionTests
         var game = NewGame();
         game.Wallet.Add(-game.Wallet.Money);
         for (int i = 0; i < 40; i++) game.Tick(0.05f, 1f);
+        Assert.That(game.State, Is.EqualTo(SessionState.Playing), "There is time to undo.");
+        for (int i = 0; i < 20 * GameSession.BrokeSeconds; i++) game.Tick(0.05f, 0f);
         Assert.That(game.State, Is.EqualTo(SessionState.Lost));
     }
 
