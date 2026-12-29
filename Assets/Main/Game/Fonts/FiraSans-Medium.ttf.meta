@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: daa0b3a8afc48cf439fc69f75f6f25d7
+guid: 9dcd543a0e55a664f83db3ed817e3fbe
 TrueTypeFontImporter:
   externalObjects: {}
   serializedVersion: 4
@@ -9,7 +9,7 @@ TrueTypeFontImporter:
   characterPadding: 1
   includeFontData: 1
   fontNames:
-  - Zilla Slab
+  - Fira Sans
   fallbackFontReferences: []
   customCharacters: 
   fontRenderingMode: 0
