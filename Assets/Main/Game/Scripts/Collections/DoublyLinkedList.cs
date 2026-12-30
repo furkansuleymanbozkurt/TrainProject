@@ -2,6 +2,7 @@ using System;
 
 namespace Game.Collections
 {
+    // One link of the chain: a value and links to the next and previous node
     public sealed class LinkedNode<T>
     {
         public T Value;
@@ -21,6 +22,7 @@ namespace Game.Collections
         public LinkedNode<T> Tail { get; private set; }
         public int Count { get; private set; }
 
+        // Adds a new item to the end
         public LinkedNode<T> AddLast(T value)
         {
             var node = new LinkedNode<T>(value) { Prev = Tail };
@@ -31,6 +33,7 @@ namespace Game.Collections
             return node;
         }
 
+        // Adds a new item right after another one
         public LinkedNode<T> InsertAfter(LinkedNode<T> anchor, T value)
         {
             if (anchor == null) throw new ArgumentNullException(nameof(anchor));
@@ -43,6 +46,7 @@ namespace Game.Collections
             return node;
         }
 
+        // Takes a node out: its two neighbours link to each other
         public void Remove(LinkedNode<T> node)
         {
             if (node == null) throw new ArgumentNullException(nameof(node));
@@ -54,6 +58,7 @@ namespace Game.Collections
             Count--;
         }
 
+        // Turns the list around: every node swaps Next and Prev
         public void Reverse()
         {
             for (var n = Head; n != null;)
@@ -66,6 +71,7 @@ namespace Game.Collections
             (Head, Tail) = (Tail, Head);
         }
 
+        // Lets us use foreach on the list
         public Enumerator GetEnumerator() => new Enumerator(Head);
 
         /// <summary>Struct enumerator, so foreach does not allocate.</summary>
@@ -80,6 +86,7 @@ namespace Game.Collections
                 Current = default;
             }
 
+            // Goes to the next node, returns false at the end
             public bool MoveNext()
             {
                 if (_next == null) return false;

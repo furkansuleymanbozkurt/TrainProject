@@ -51,6 +51,7 @@ namespace Game.Runtime
         public RectTransform RailButton => _ui.Hud.RailButton;
         public RectTransform GoalBox => _ui.Hud.GoalBox;
 
+        // Runs first: prepares the parts of the game
         private void Awake()
         {
             if (viewCamera == null) viewCamera = Camera.main;
@@ -67,6 +68,7 @@ namespace Game.Runtime
             return c != null ? c : gameObject.AddComponent<T>();
         }
 
+        // Opens the main menu
         private void Start()
         {
             _ui.Init(this);
@@ -86,6 +88,7 @@ namespace Game.Runtime
             return -1;
         }
 
+        // Goes back to the main menu
         public void ToMenu()
         {
             if (_phase == Phase.Playing || _phase == Phase.Paused) SaveRun();
@@ -100,12 +103,14 @@ namespace Game.Runtime
             _ui.Menus.ShowTitle();
         }
 
+        // Starts a level from the beginning
         public void StartLevel(int index)
         {
             Profile.DropRun();
             Play(index, new GameSession(LevelCatalogAsset.Levels[index].Parse()));
         }
 
+        // Continues the saved game
         public void ContinueRun()
         {
             var save = Profile.LoadRun();
@@ -121,8 +126,10 @@ namespace Game.Runtime
             Play(index, session);
         }
 
+        // Starts the same level again
         public void Restart() => StartLevel(_level);
 
+        // Goes to the next level
         public void NextLevel()
         {
             var levels = LevelCatalogAsset.Levels;
@@ -157,6 +164,7 @@ namespace Game.Runtime
             if (_ui.Tutorial == null) _ui.Toast(session.Level.Name);
         }
 
+        // Stops the game time
         public void Pause()
         {
             if (_phase != Phase.Playing) return;
@@ -166,6 +174,7 @@ namespace Game.Runtime
             _ui.Menus.ShowPause();
         }
 
+        // Continues after a pause
         public void Resume()
         {
             if (_phase != Phase.Paused) return;
@@ -174,6 +183,7 @@ namespace Game.Runtime
             _ui.ShowHud(true);
         }
 
+        // Closes the game
         public void Quit()
         {
             Profile.Save();
@@ -184,6 +194,7 @@ namespace Game.Runtime
 #endif
         }
 
+        // Saves the game to a file
         private void SaveRun()
         {
             if (_session != null && _level >= 0 && _session.State == SessionState.Playing) Profile.SaveRun(_session.Save());
@@ -194,6 +205,7 @@ namespace Game.Runtime
             if (_phase == Phase.Playing || _phase == Phase.Paused) SaveRun();
         }
 
+        // Builds the world for a session
         private void Open(GameSession session)
         {
             Unhook();
@@ -232,6 +244,7 @@ namespace Game.Runtime
             return c;
         }
 
+        // Stops listening to the old session
         private void Unhook()
         {
             if (_session == null) return;
@@ -250,6 +263,7 @@ namespace Game.Runtime
 
         // ----- every frame -----
 
+        // Runs every frame: reads the keys and moves the game
         private void Update()
         {
             if (_session == null) return;
@@ -273,6 +287,7 @@ namespace Game.Runtime
             TrainSounds(Mathf.Min(Time.deltaTime, 0.1f));
         }
 
+        // Reads the keyboard
         private void ReadKeys(ref float throttle)
         {
             var k = Keyboard.current;
@@ -304,6 +319,7 @@ namespace Game.Runtime
             else if (_phase == Phase.Playing && !_builder.Cancel()) Pause();
         }
 
+        // Plays the train sounds
         private void TrainSounds(float dt)
         {
             float speed = Mathf.Abs(_session.Train.Speed);
@@ -327,6 +343,7 @@ namespace Game.Runtime
 
         // ----- player commands from the UI -----
 
+        // Sets the next stop
         public void ChooseTown(int city)
         {
             if (!Running) return;
@@ -334,14 +351,17 @@ namespace Game.Runtime
             else _sfx.Error();
         }
 
+        // Turns the train around (T)
         public void TurnTrain()
         {
             if (!Running) return;
             if (!_session.TurnAround()) _sfx.Error();
         }
 
+        // Camera follows the train (F)
         public void FollowTrain() => cameraRig.SetFollow(true);
 
+        // Changes the game speed
         public void CycleSpeed()
         {
             SpeedFactor = SpeedFactor % 3 + 1;
@@ -376,6 +396,7 @@ namespace Game.Runtime
 
         private void OnMessage(string text) => _ui.Toast(text);
 
+        // Runs when we earn money
         private void OnIncome(int amount, string what)
         {
             if (amount <= 0 || _phase == Phase.Menu) return;
@@ -383,6 +404,7 @@ namespace Game.Runtime
             _ui.Hud?.Income(amount, what);
         }
 
+        // Runs when the train arrives at a station
         private void OnDocked(City city)
         {
             if (_phase == Phase.Menu) return;
@@ -398,6 +420,7 @@ namespace Game.Runtime
             _trainView.Puff();
         }
 
+        // Runs when a town grows
         private void OnTownGrew(City city)
         {
             _worldView.GrowTown(city);
@@ -406,6 +429,7 @@ namespace Game.Runtime
             _ui.Toast($"{city.Name} has grown: it is now a {city.Rank.ToLowerInvariant()}!");
         }
 
+        // Runs when a town is connected
         private void OnTownLinked(City city)
         {
             if (_phase == Phase.Menu) return;
@@ -427,6 +451,7 @@ namespace Game.Runtime
             _ui.Hud?.Income(c.Reward, "order reward");
         }
 
+        // Runs when the player wins or loses
         private void OnStateChanged(SessionState state)
         {
             if (_phase == Phase.Menu || state == SessionState.Playing) return;

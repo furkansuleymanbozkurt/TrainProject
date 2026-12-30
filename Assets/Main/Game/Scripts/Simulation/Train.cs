@@ -51,6 +51,7 @@ namespace Game.Simulation
         public int Bonus { get; internal set; }
         public TrackWalker Walker { get; internal set; }
 
+        // Creates an empty wagon
         public Wagon(WagonKind kind)
         {
             Kind = kind;
@@ -64,8 +65,10 @@ namespace Game.Simulation
 
         public static int Price(WagonKind kind) => kind == WagonKind.Cargo ? 120 : 150;
 
+        // Can this wagon take this good?
         public bool Accepts(Good good) => Kind == WagonKind.Cargo && Free > 0 && (Amount == 0 || Good == good);
 
+        // Loads goods into the wagon
         public int AddCargo(Good good, int units)
         {
             if (!Accepts(good) || units <= 0) return 0;
@@ -75,6 +78,7 @@ namespace Game.Simulation
             return taken;
         }
 
+        // Takes goods out of the wagon
         public int TakeCargo(Good good, int units)
         {
             if (Kind != WagonKind.Cargo || Amount == 0 || Good != good) return 0;
@@ -128,6 +132,7 @@ namespace Game.Simulation
         /// <summary>Goes up whenever wagons are added, removed or reordered.</summary>
         public int Version { get; private set; }
 
+        // Creates a train with only a locomotive
         public Train(TrackWalker head)
         {
             Head = head ?? throw new ArgumentNullException(nameof(head));
@@ -138,8 +143,10 @@ namespace Game.Simulation
 
         public TrackWalker Rear => Wagons.Tail != null ? Wagons.Tail.Value.Walker : Head;
 
+        // Level of an upgrade
         public int UpgradeLevel(UpgradeKind kind) => _upgrades[(int)kind];
 
+        // Changes the level of an upgrade
         public void SetUpgrade(UpgradeKind kind, int level)
         {
             _upgrades[(int)kind] = Math.Clamp(level, 0, Upgrades.MaxLevel);
@@ -162,6 +169,7 @@ namespace Game.Simulation
             }
         }
 
+        // How much of this good is on the train?
         public int CargoOf(Good good)
         {
             int total = 0;
@@ -170,6 +178,7 @@ namespace Game.Simulation
             return total;
         }
 
+        // How much more of this good can we load?
         public int RoomFor(Good good)
         {
             int total = 0;
@@ -222,6 +231,7 @@ namespace Game.Simulation
             return true;
         }
 
+        // Removes a wagon and closes the gap
         public void RemoveWagon(LinkedNode<Wagon> node)
         {
             Wagons.Remove(node);
@@ -247,6 +257,7 @@ namespace Game.Simulation
             Respace();
         }
 
+        // Puts the wagons at the right distance again
         private void Respace()
         {
             var ahead = Head;
@@ -260,6 +271,7 @@ namespace Game.Simulation
             }
         }
 
+        // Is any part of the train on this cell?
         public bool Occupies(Cell cell)
         {
             if (Head.Cell == cell) return true;

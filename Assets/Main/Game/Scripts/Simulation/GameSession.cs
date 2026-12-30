@@ -88,6 +88,7 @@ namespace Game.Simulation
         public event Action<Contract> ContractDone;
         public event Action TurnedAround;
 
+        // Starts a level: map, money, towns and train
         public GameSession(LevelDefinition level)
         {
             Level = level ?? throw new ArgumentNullException(nameof(level));
@@ -146,8 +147,10 @@ namespace Game.Simulation
             return new[] { city.Platform.Step(side), city.PlatformEnd.Step(side) };
         }
 
+        // Is this town connected by rails?
         public bool IsConnected(int city) => city >= 0 && city < _connected.Length && _connected[city];
 
+        // Is the train on this cell?
         public bool IsUnderTrain(Cell cell) => Train != null && Train.Occupies(cell);
 
         public bool IsWon => !Level.Endless && ConnectedCount == Cities.Length && Wallet.Money >= Level.TargetMoney;
@@ -201,6 +204,7 @@ namespace Game.Simulation
             return bought;
         }
 
+        // Sells one kind of good to the town, returns the money
         public int SellGood(Good good)
         {
             var city = DockedCity;
@@ -241,6 +245,7 @@ namespace Game.Simulation
             return total;
         }
 
+        // Buys a new wagon at a station
         public bool BuyWagon(WagonKind kind)
         {
             if (DockedCity == null) { Say("You can buy wagons only at a station."); return false; }
@@ -268,6 +273,7 @@ namespace Game.Simulation
             return true;
         }
 
+        // Buys an upgrade for the train
         public bool BuyUpgrade(UpgradeKind kind)
         {
             if (DockedCity == null) { Say("The workshop is open only at a station."); return false; }
@@ -355,6 +361,7 @@ namespace Game.Simulation
             return true;
         }
 
+        // Cancels the trip
         public void ClearDestination()
         {
             if (Route == null) return;
@@ -372,6 +379,7 @@ namespace Game.Simulation
             return true;
         }
 
+        // Changes the way of a switch
         public EditResult ToggleSwitch(Cell cell)
         {
             var result = Editor.ToggleSwitch(cell);
@@ -395,6 +403,7 @@ namespace Game.Simulation
 
         private TrackWalker Leader(int direction) => direction > 0 ? Train.Head : Train.Rear;
 
+        // Finds the shortest path to a town (Dijkstra)
         private Route Find(City city, int direction)
         {
             var car = Leader(direction);
@@ -419,6 +428,7 @@ namespace Game.Simulation
             return best;
         }
 
+        // Finds the path again when needed
         private void Replan()
         {
             var city = Cities[Route.City];
@@ -426,6 +436,7 @@ namespace Game.Simulation
             RouteChanged?.Invoke();
         }
 
+        // Sets the switches in front of the train
         private void FollowRoute()
         {
             if (Route == null) return;
@@ -448,6 +459,7 @@ namespace Game.Simulation
             }
         }
 
+        // Moves the train: speed, brake and stopping at the station
         private void Drive(float dt, float throttle)
         {
             float speed = Train.Speed;
@@ -499,6 +511,7 @@ namespace Game.Simulation
             Train.Speed = speed;
         }
 
+        // Which town is the train standing at?
         private City CityUnderTrain()
         {
             foreach (var city in Cities)
@@ -509,6 +522,7 @@ namespace Game.Simulation
             return null;
         }
 
+        // Checks if the train arrived at a station or left it
         private void UpdateDock()
         {
             City now = Math.Abs(Train.Speed) < DockSpeed ? CityUnderTrain() : null;
@@ -526,6 +540,7 @@ namespace Game.Simulation
             if (DockedCity != null) BoardAndAlight();
         }
 
+        // Passengers get off and pay, new ones get on
         private void BoardAndAlight()
         {
             var city = DockedCity;
@@ -552,11 +567,13 @@ namespace Game.Simulation
             if (Train.FreeSeats > 0 && city.WaitingCount > 0) city.Board(_canBoard, _seat);
         }
 
+        // Gives growth points to a town
         private void Grow(City city, int points)
         {
             if (city.Grow(points)) TownGrew?.Invoke(city);
         }
 
+        // Pays for coal while the train moves
         private void PayUpkeep(float dt)
         {
             if (Math.Abs(Train.Speed) < DockSpeed) return;
@@ -570,6 +587,7 @@ namespace Game.Simulation
 
         // ----- orders -----
 
+        // Is there an open order for this good in this town?
         public bool HasContract(Good good, int city)
         {
             foreach (var c in _contracts)
@@ -577,6 +595,7 @@ namespace Game.Simulation
             return false;
         }
 
+        // Counts down the orders and removes the late ones
         private void TickContracts(float dt)
         {
             for (int i = _contracts.Count - 1; i >= 0; i--)
@@ -594,6 +613,7 @@ namespace Game.Simulation
             _contractTimer = TryOffer() ? 35f + (float)_rng.NextDouble() * 25f : 10f;
         }
 
+        // Creates a new order
         private bool TryOffer()
         {
             if (ConnectedCount < 2) return false;
@@ -621,6 +641,7 @@ namespace Game.Simulation
             return false;
         }
 
+        // Adds sold goods to the open orders
         private void FillContracts(Good good, City city, int units)
         {
             for (int i = _contracts.Count - 1; i >= 0 && units > 0; i--)
@@ -650,6 +671,7 @@ namespace Game.Simulation
             State = SessionState.Playing;
         }
 
+        // Checks if the player won or lost
         private void CheckEnd(float dt)
         {
             if (State != SessionState.Playing) return;
@@ -672,6 +694,7 @@ namespace Game.Simulation
             if (_broke >= BrokeSeconds) SetState(SessionState.Lost);
         }
 
+        // Changes the game state (playing, won, lost)
         private void SetState(SessionState state)
         {
             State = state;
@@ -679,6 +702,7 @@ namespace Game.Simulation
             StateChanged?.Invoke(state);
         }
 
+        // Finds which towns are connected (BFS)
         private void RefreshNetwork()
         {
             _networkDirty = false;
@@ -701,6 +725,7 @@ namespace Game.Simulation
             NetworkChanged?.Invoke();
         }
 
+        // Picks a town for a new passenger
         private int PickDestination(int from)
         {
             if (!IsConnected(from) || ConnectedCount < 2) return -1;
@@ -713,6 +738,7 @@ namespace Game.Simulation
             return -1;
         }
 
+        // Ticket price: longer distance costs more
         private int FareBetween(int from, int to) =>
             6 + 2 * Cities[from].Platform.ManhattanTo(Cities[to].Platform);
 
@@ -765,6 +791,7 @@ namespace Game.Simulation
 
         // ----- saving -----
 
+        // Copies the game into a save object
         public SessionSave Save()
         {
             var save = new SessionSave
@@ -845,8 +872,10 @@ namespace Game.Simulation
             return s;
         }
 
+        // Sends a message to the screen
         private void Say(string text) => Message?.Invoke(text);
 
+        // Moves a number step by step to a target
         private static float MoveTowards(float value, float target, float step)
         {
             if (Math.Abs(target - value) <= step) return target;

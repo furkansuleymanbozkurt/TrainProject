@@ -46,6 +46,7 @@ namespace Game.Runtime
         public bool WorkshopOpen => _showWorkshop;
         public RectTransform WorkshopTab => (RectTransform)_workshopTab.transform;
 
+        // Builds the station window
         public StationPanel(RailTownGame game, RectTransform parent)
         {
             _game = game;
@@ -112,6 +113,7 @@ namespace Game.Runtime
             text.rectTransform.offsetMin = new Vector2(56f, 0f);
         }
 
+        // Makes one row for a good
         private GoodRow BuildRow(int i)
         {
             var row = new GoodRow { Root = Ui.Put(Ui.Box("Good", _market, Ui.Row, 10), Ui.TopLeft, 18f, -2f - i * 65f, 544f, 60f) };
@@ -126,6 +128,7 @@ namespace Game.Runtime
             return row;
         }
 
+        // Makes one row for an upgrade
         private UpgradeRow BuildUpgrade(int i)
         {
             var kind = (UpgradeKind)i;
@@ -146,6 +149,7 @@ namespace Game.Runtime
             _wagons.Add((b, icon, text));
         }
 
+        // Switches between Market and Workshop
         private void Show(bool workshop)
         {
             if (_game.Sfx != null && _root.gameObject.activeSelf) _game.Sfx.Click();
@@ -156,6 +160,7 @@ namespace Game.Runtime
             _workshopTab.GetComponent<Image>().color = workshop ? Ui.Active : Ui.Quiet;
         }
 
+        // Updates everything on the window
         public void Refresh()
         {
             var s = _game.Session;
@@ -187,6 +192,7 @@ namespace Game.Runtime
             _root.sizeDelta = new Vector2(580f, top + 182f + (towns + 2) / 3 * 62f);
         }
 
+        // Updates the goods list
         private void RefreshMarket(GameSession s, City city)
         {
             var market = s.Market(out int count);
@@ -219,6 +225,7 @@ namespace Game.Runtime
             }
         }
 
+        // Updates the upgrades
         private void RefreshWorkshop(GameSession s)
         {
             bool room = s.Train.Wagons.Count < Train.MaxWagons;
@@ -234,6 +241,7 @@ namespace Game.Runtime
             }
         }
 
+        // Updates the wagon boxes
         private void RefreshConsist(GameSession s)
         {
             var node = s.Train.Wagons.Head;
@@ -251,6 +259,7 @@ namespace Game.Runtime
             }
         }
 
+        // Updates the next stop buttons
         private int RefreshTowns(GameSession s, City here)
         {
             int slot = 0;
@@ -267,6 +276,7 @@ namespace Game.Runtime
             return slot;
         }
 
+        // Buy button
         private void Buy(Good good)
         {
             if (_game.Session.BuyGood(good) > 0) _game.Sfx.Load();
@@ -274,12 +284,14 @@ namespace Game.Runtime
             Refresh();
         }
 
+        // Sell button
         private void Sell(Good good)
         {
             if (_game.Session.SellGood(good) <= 0) _game.Sfx.Error();
             Refresh();
         }
 
+        // Buy wagon button
         private void BuyWagon(WagonKind kind)
         {
             if (_game.Session.BuyWagon(kind)) _game.Sfx.Upgrade();
@@ -287,6 +299,7 @@ namespace Game.Runtime
             Refresh();
         }
 
+        // Buy upgrade button
         private void BuyUpgrade(UpgradeKind kind)
         {
             if (_game.Session.BuyUpgrade(kind)) _game.Sfx.Upgrade();

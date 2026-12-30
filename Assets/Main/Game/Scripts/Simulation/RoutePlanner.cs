@@ -10,6 +10,7 @@ namespace Game.Simulation
         public readonly Side Entry;
         public readonly Side Exit;
 
+        // One cell of the path: where we enter and leave
         public RouteStep(Cell cell, Side entry, Side exit)
         {
             Cell = cell;
@@ -42,6 +43,7 @@ namespace Game.Simulation
         private readonly int[] _from;
         private readonly MinHeap<int> _open = new MinHeap<int>(64);
 
+        // Prepares the arrays once, so every search reuses them
         public RoutePlanner(TrackGrid grid, float cellSize)
         {
             _grid = grid;
@@ -50,7 +52,7 @@ namespace Game.Simulation
             _from = new int[grid.CellCount * 4];
         }
 
-        /// <summary>Plans from a car leaving <paramref name="start"/> through <paramref name="exit"/> to either platform cell.</summary>
+        // Dijkstra: finds the shortest path to a town
         public Route Find(Cell start, Side entry, Side exit, City city)
         {
             Array.Fill(_cost, float.MaxValue);
@@ -83,6 +85,7 @@ namespace Game.Simulation
             return goal < 0 ? null : Build(goal, exit, city);
         }
 
+        // Saves a place if the new way to it is shorter
         private void Reach(int key, int from, float cost)
         {
             if (cost >= _cost[key]) return;
@@ -91,6 +94,7 @@ namespace Game.Simulation
             _open.Push(key, cost);
         }
 
+        // Walks back from the goal to make the path
         private Route Build(int goal, Side firstExit, City city)
         {
             int count = 0;
@@ -120,8 +124,10 @@ namespace Game.Simulation
             return new Route { Steps = steps, Count = steps.Length, Length = length, City = city.Index };
         }
 
+        // Turns a cell and its entry side into one number
         private int Key(Cell cell, Side entry) => _grid.Index(cell) * 4 + (int)entry;
 
+        // Turns that number back into a cell
         private Cell CellOf(int key) => new Cell((key / 4) % _grid.Width, (key / 4) / _grid.Width);
     }
 }

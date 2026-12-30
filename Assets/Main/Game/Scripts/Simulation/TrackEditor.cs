@@ -9,13 +9,16 @@ namespace Game.Simulation
 
         public event Action<int> Changed;
 
+        // Starts with some money
         public Wallet(int money)
         {
             Money = money;
         }
 
+        // Do we have enough money?
         public bool CanPay(int amount) => amount <= 0 || Money >= amount;
 
+        // Pays if we have enough, returns false if not
         public bool TrySpend(int amount)
         {
             if (amount < 0) throw new ArgumentOutOfRangeException(nameof(amount));
@@ -77,6 +80,7 @@ namespace Game.Simulation
         private readonly SetPieceCommand[] _parts;
         private readonly int _total;
 
+        // Many rails from one drag, saved as one action
         public BatchCommand(SetPieceCommand[] parts)
         {
             _parts = parts;
@@ -86,6 +90,7 @@ namespace Game.Simulation
         public EditResult Apply(TrackEditor editor) => Walk(editor, true);
         public EditResult Revert(TrackEditor editor) => Walk(editor, false);
 
+        // Does or undoes all parts, all or nothing
         private EditResult Walk(TrackEditor editor, bool forward)
         {
             int total = forward ? _total : -_total;
@@ -128,6 +133,7 @@ namespace Game.Simulation
         public int UndoCount => _undo.Count;
         public int RedoCount => _redo.Count;
 
+        // Edits the rails on this map
         public TrackEditor(TrackGrid grid, Wallet wallet, Func<Cell, bool> isUnderTrain = null)
         {
             Grid = grid ?? throw new ArgumentNullException(nameof(grid));
@@ -135,6 +141,7 @@ namespace Game.Simulation
             _isUnderTrain = isUnderTrain;
         }
 
+        // Price of a rail piece
         public static int Price(PieceKind kind)
         {
             switch (kind)
@@ -147,6 +154,7 @@ namespace Game.Simulation
             }
         }
 
+        // Money back when a rail is removed (half)
         public static int Refund(PieceKind kind) => Price(kind) / 2;
 
         /// <summary>Price on this ground: river cells add a bridge.</summary>
@@ -162,6 +170,7 @@ namespace Game.Simulation
             return RefundAt(cell, before) - PriceAt(cell, after);
         }
 
+        // Puts one rail on a cell
         public EditResult Place(Cell cell, TrackPiece piece)
         {
             if (piece.IsEmpty) return Remove(cell);
@@ -171,6 +180,7 @@ namespace Game.Simulation
             return Run(new SetPieceCommand(cell, before, piece, DeltaFor(cell, before.Kind, piece.Kind)));
         }
 
+        // Removes the rail from a cell
         public EditResult Remove(Cell cell)
         {
             var before = Grid[cell];
@@ -196,6 +206,7 @@ namespace Game.Simulation
             return Run(new BatchCommand(parts));
         }
 
+        // Takes back the last action (Ctrl+Z)
         public EditResult Undo()
         {
             if (_undo.Count == 0) return EditResult.NothingToDo;
@@ -207,6 +218,7 @@ namespace Game.Simulation
             return EditResult.Ok;
         }
 
+        // Does the undone action again (Ctrl+Y)
         public EditResult Redo()
         {
             if (_redo.Count == 0) return EditResult.NothingToDo;
@@ -218,6 +230,7 @@ namespace Game.Simulation
             return EditResult.Ok;
         }
 
+        // Forgets all undo and redo actions
         public void ClearHistory()
         {
             _undo.Clear();
@@ -234,6 +247,7 @@ namespace Game.Simulation
             return EditResult.Ok;
         }
 
+        // Changes the rail on a cell and moves the money
         internal EditResult Swap(Cell cell, TrackPiece expected, TrackPiece next, int moneyDelta)
         {
             if (!Grid.InBounds(cell)) return EditResult.OutOfBounds;
@@ -249,6 +263,7 @@ namespace Game.Simulation
             return EditResult.Ok;
         }
 
+        // Does a new action, saves it for undo and clears redo
         private EditResult Run(ITrackCommand command)
         {
             var result = command.Apply(this);

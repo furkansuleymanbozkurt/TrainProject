@@ -23,6 +23,7 @@ namespace Game.Simulation
 
         public event Action<Cell> Changed;
 
+        // Creates an empty map
         public TrackGrid(int width, int height)
         {
             if (width <= 0) throw new ArgumentOutOfRangeException(nameof(width));
@@ -34,16 +35,21 @@ namespace Game.Simulation
             _use = new CellUse[width * height];
         }
 
+        // Is this cell inside the map?
         public bool InBounds(Cell cell) => cell.X >= 0 && cell.Y >= 0 && cell.X < Width && cell.Y < Height;
 
         public TrackPiece this[Cell cell] => InBounds(cell) ? _pieces[Index(cell)] : TrackPiece.Empty;
 
+        // What is on this cell?
         public CellUse UseOf(Cell cell) => InBounds(cell) ? _use[Index(cell)] : CellUse.Blocked;
 
+        // Can we lay rails here?
         public bool IsBuildable(Cell cell) => InBounds(cell) && (_use[Index(cell)] == CellUse.Free || _use[Index(cell)] == CellUse.Water);
 
+        // Is this cell a river?
         public bool IsWater(Cell cell) => InBounds(cell) && _use[Index(cell)] == CellUse.Water;
 
+        // Puts a rail piece on a cell
         public void Set(Cell cell, TrackPiece piece)
         {
             if (!InBounds(cell)) throw new ArgumentOutOfRangeException(nameof(cell));
@@ -54,12 +60,14 @@ namespace Game.Simulation
             Changed?.Invoke(cell);
         }
 
+        // Marks a cell as a station
         public void MarkStation(Cell cell, TrackPiece piece)
         {
             Set(cell, piece);
             _use[Index(cell)] = CellUse.Station;
         }
 
+        // Marks a cell as blocked (rock, tree, house)
         public void MarkBlocked(Cell cell)
         {
             if (!InBounds(cell)) return;
@@ -67,6 +75,7 @@ namespace Game.Simulation
             _use[Index(cell)] = CellUse.Blocked;
         }
 
+        // Marks a cell as river
         public void MarkWater(Cell cell)
         {
             if (InBounds(cell) && _use[Index(cell)] == CellUse.Free) _use[Index(cell)] = CellUse.Water;
@@ -90,7 +99,7 @@ namespace Game.Simulation
             return InBounds(next) && this[next].HasSide(entry);
         }
 
-        /// <summary>Marks every cell joined to <paramref name="start"/> by rails, in any switch state.</summary>
+        // BFS: starts from one cell and finds all connected rails
         public int Flood(Cell start, bool[] visited)
         {
             if (visited == null || visited.Length != _pieces.Length) throw new ArgumentException("Need one flag per cell.", nameof(visited));
@@ -121,10 +130,12 @@ namespace Game.Simulation
             return count;
         }
 
+        // Did the BFS reach this cell?
         public bool IsVisited(bool[] visited, Cell cell) => InBounds(cell) && visited[Index(cell)];
 
         public int CellCount => _pieces.Length;
 
+        // Turns x and y into one array index
         public int Index(Cell cell) => cell.Y * Width + cell.X;
     }
 }

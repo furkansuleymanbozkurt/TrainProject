@@ -17,14 +17,17 @@ namespace Game.Collections
 
         public int Count { get; private set; }
 
+        // Creates an empty heap
         public MinHeap(int capacity = 16)
         {
             if (capacity < 1) throw new ArgumentOutOfRangeException(nameof(capacity));
             _items = new Entry[capacity];
         }
 
+        // Adds an item and moves it up to its place
         public void Push(T item, float priority)
         {
+            // Full: make the array 2x bigger
             if (Count == _items.Length)
             {
                 var bigger = new Entry[_items.Length * 2];
@@ -34,6 +37,7 @@ namespace Game.Collections
 
             var entry = new Entry { Item = item, Priority = priority, Order = _order++ };
             int i = Count++;
+            // Go up while it is smaller than its parent
             while (i > 0)
             {
                 int parent = (i - 1) / 2;
@@ -44,6 +48,7 @@ namespace Game.Collections
             _items[i] = entry;
         }
 
+        // Takes the smallest item out, returns false when empty
         public bool TryPop(out T item, out float priority)
         {
             if (Count == 0)
@@ -60,6 +65,7 @@ namespace Game.Collections
             if (Count == 0) return true;
 
             int i = 0;
+            // Move the last item down to its place
             while (true)
             {
                 int child = i * 2 + 1;
@@ -73,6 +79,7 @@ namespace Game.Collections
             return true;
         }
 
+        // Removes everything
         public void Clear()
         {
             Array.Clear(_items, 0, Count);
@@ -80,6 +87,7 @@ namespace Game.Collections
             _order = 0;
         }
 
+        // True if a must come out before b
         private static bool Before(in Entry a, in Entry b) =>
             a.Priority < b.Priority || (a.Priority == b.Priority && a.Order < b.Order);
     }

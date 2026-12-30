@@ -9,6 +9,7 @@ namespace Game.Simulation
         public readonly int To;
         public readonly int Fare;
 
+        // Where from, where to, and the ticket price
         public Passenger(int from, int to, int fare)
         {
             From = from;
@@ -63,6 +64,7 @@ namespace Game.Simulation
         public bool EastWest { get; }
         public float PassengerInterval { get; }
 
+        // Creates a town with its goods
         public City(int index, string name, Cell platform, bool eastWest, float passengerInterval, Good[] produces, Good[] wants)
         {
             Index = index;
@@ -80,14 +82,18 @@ namespace Game.Simulation
 
         public Cell PlatformEnd => Platform.Step(EastWest ? Side.East : Side.North);
 
+        // Is this cell part of the station?
         public bool IsPlatform(Cell cell) => cell == Platform || cell == PlatformEnd;
 
+        // Does the town make or want this good?
         public Demand DemandFor(Good good) => _demand[(int)good];
 
+        // Does the town make this good?
         public bool Produces(Good good) => _demand[(int)good] == Demand.Produces;
 
         public int WaitingCount => _waiting.Count;
 
+        // Price we pay here
         public int BuyPrice(Good good)
         {
             if (!Produces(good)) return 0;
@@ -95,6 +101,7 @@ namespace Game.Simulation
             return Math.Max(1, (int)MathF.Round(price));
         }
 
+        // Money we get here
         public int SellPrice(Good good)
         {
             float factor = _demand[(int)good] == Demand.Wants ? WantFactor : _demand[(int)good] == Demand.Produces ? ProduceFactor * 0.8f : 1f;
@@ -102,9 +109,11 @@ namespace Game.Simulation
             return Math.Max(1, (int)MathF.Round(price));
         }
 
+        // Buying makes the price go up
         public void NoteBought(Good good, int units) =>
             _shortage[(int)good] = Math.Min(MaxPressure, _shortage[(int)good] + units * PressurePerUnit);
 
+        // Selling makes the price go down
         public void NoteSold(Good good, int units) =>
             _glut[(int)good] = Math.Min(MaxPressure, _glut[(int)good] + units * PressurePerUnit);
 
@@ -129,6 +138,7 @@ namespace Game.Simulation
             _waiting.Enqueue(new Passenger(Index, to, fareTo(to)));
         }
 
+        // Copies the town into a save object
         public CitySave Save()
         {
             var save = new CitySave { growth = Growth, glut = (float[])_glut.Clone(), shortage = (float[])_shortage.Clone(), waiting = new RiderSave[_waiting.Count] };
@@ -141,6 +151,7 @@ namespace Game.Simulation
             return save;
         }
 
+        // Reads the town back from a save
         public void Load(CitySave save)
         {
             Growth = save.growth;
@@ -153,6 +164,7 @@ namespace Game.Simulation
             foreach (var r in save.waiting) AddWaiting(r.ToPassenger());
         }
 
+        // Adds a passenger to the queue
         public void AddWaiting(Passenger passenger)
         {
             if (_waiting.Count < MaxWaiting) _waiting.Enqueue(passenger);
