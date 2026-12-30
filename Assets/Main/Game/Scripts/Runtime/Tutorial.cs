@@ -27,7 +27,7 @@ namespace Game.Runtime
         private const int Home = 0, Second = 1, Third = 2;
         private const int StepCount = (int)Step.Done;
 
-        private readonly SteppeRailsGame _game;
+        private readonly RailTownGame _game;
         private readonly RectTransform _root, _pointer;
         private readonly Text _text, _count;
         private readonly Button _next;
@@ -37,7 +37,7 @@ namespace Game.Runtime
 
         public bool Active => _step != Step.Done;
 
-        public Tutorial(SteppeRailsGame game, RectTransform parent)
+        public Tutorial(RailTownGame game, RectTransform parent)
         {
             _game = game;
             _root = Ui.Put(Ui.Card("Tutorial", parent), Ui.Bottom, -76f, 112f, 840f, 132f);

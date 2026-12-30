@@ -7,7 +7,7 @@ namespace Game.Runtime
     /// <summary>Title, level choice, pause, settings and results.</summary>
     public sealed class Menus
     {
-        private readonly SteppeRailsGame _game;
+        private readonly RailTownGame _game;
         private readonly RectTransform _root;
         private RectTransform _title, _levels, _pause, _settings, _end;
         private readonly Image[] _endStars = new Image[3];
@@ -16,7 +16,7 @@ namespace Game.Runtime
         private int _starsPlayed;
         private RectTransform _settingsBack;
 
-        public Menus(SteppeRailsGame game, RectTransform parent)
+        public Menus(RailTownGame game, RectTransform parent)
         {
             _game = game;
             _root = Ui.Rect("Menus", parent);
@@ -73,7 +73,7 @@ namespace Game.Runtime
             line.anchorMax = Vector2.one;
             line.sizeDelta = new Vector2(4f, 0f);
 
-            var head = Ui.Label(side, "STEPPE\nRAILS", 96, TextAnchor.UpperCenter, Ui.Gold, false, true);
+            var head = Ui.Label(side, "RAIL\nTOWN", 96, TextAnchor.UpperCenter, Ui.Gold, false, true);
             head.lineSpacing = 0.82f;
             Ui.Shade(head, 4f);
             Ui.Put(head, Ui.Top, 0f, -96f, 600f, 220f);

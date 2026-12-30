@@ -604,7 +604,7 @@ GameObject:
   - component: {fileID: 1664214962}
   - component: {fileID: 1664214961}
   m_Layer: 0
-  m_Name: Steppe Rails
+  m_Name: Rail Town
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -621,7 +621,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6b4080af88e8a6045a0d5767752ad718, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Game.Runtime::Game.Runtime.SteppeRailsGame
+  m_EditorClassIdentifier: Game.Runtime::Game.Runtime.RailTownGame
   cameraRig: {fileID: 1182258667}
   viewCamera: {fileID: 1182258666}
 --- !u!114 &1664214962

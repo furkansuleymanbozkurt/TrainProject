@@ -27,7 +27,7 @@ namespace Game.Runtime
             public Watched Waiting;
         }
 
-        private readonly SteppeRailsGame _game;
+        private readonly RailTownGame _game;
         private readonly RectTransform _root, _plateRoot;
         private readonly Text _money, _goal, _towns, _clock, _speedUp, _speed, _target, _hint, _cost;
         private readonly RectTransform _goalFill, _speedFill, _hintBox, _costBox, _toastBox;
@@ -47,7 +47,7 @@ namespace Game.Runtime
         public RectTransform GoalBox { get; }
         public string HintOverride { get; set; }
 
-        public Hud(SteppeRailsGame game, RectTransform parent)
+        public Hud(RailTownGame game, RectTransform parent)
         {
             _game = game;
             var s = game.Session;

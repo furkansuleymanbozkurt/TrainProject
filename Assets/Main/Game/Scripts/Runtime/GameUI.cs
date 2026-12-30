@@ -8,13 +8,13 @@ namespace Game.Runtime
     public sealed class GameUI : MonoBehaviour
     {
         private RectTransform _root;
-        private SteppeRailsGame _game;
+        private RailTownGame _game;
 
         public Hud Hud { get; private set; }
         public Menus Menus { get; private set; }
         public Tutorial Tutorial { get; private set; }
 
-        public void Init(SteppeRailsGame game)
+        public void Init(RailTownGame game)
         {
             _game = game;
             var go = new GameObject("Canvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));

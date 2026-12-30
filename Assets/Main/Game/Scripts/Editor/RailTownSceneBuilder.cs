@@ -13,17 +13,17 @@ using UnityEngine.Rendering.Universal;
 namespace Game.Editor
 {
     /// <summary>
-    /// Menu Steppe Rails: makes the shared materials, the level asset and the game scene, opens the game, builds the player.
+    /// Menu Rail Town: makes the shared materials, the level asset and the game scene, opens the game, builds the player.
     /// </summary>
-    public static class SteppeRailsSceneBuilder
+    public static class RailTownSceneBuilder
     {
         private const string Root = "Assets/Main/Game/";
-        private const string ScenePath = "Assets/Scenes/SteppeRails.unity";
+        private const string ScenePath = "Assets/Scenes/RailTown.unity";
         private const string KitPath = Root + "Resources/VisualKit.asset";
         private const string LevelsPath = Root + "Resources/Levels.asset";
         private const string VolumePath = Root + "Materials/World/Look.asset";
 
-        [MenuItem("Steppe Rails/Oyunu Aç ve Oynat", priority = 0)]
+        [MenuItem("Rail Town/Oyunu Aç ve Oynat", priority = 0)]
         public static void OpenAndPlay()
         {
             if (EditorApplication.isPlaying || !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
@@ -31,7 +31,7 @@ namespace Game.Editor
             EditorApplication.isPlaying = true;
         }
 
-        [MenuItem("Steppe Rails/Build Scene")]
+        [MenuItem("Rail Town/Build Scene")]
         public static void Build()
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
@@ -86,11 +86,11 @@ namespace Game.Editor
             volume.isGlobal = true;
             volume.sharedProfile = BuildLook();
 
-            var gameGo = new GameObject("Steppe Rails");
+            var gameGo = new GameObject("Rail Town");
             gameGo.AddComponent<Sfx>();
             gameGo.AddComponent<BuildController>();
             gameGo.AddComponent<GameUI>();
-            var so = new SerializedObject(gameGo.AddComponent<SteppeRailsGame>());
+            var so = new SerializedObject(gameGo.AddComponent<RailTownGame>());
             so.FindProperty("cameraRig").objectReferenceValue = follow;
             so.FindProperty("viewCamera").objectReferenceValue = cam;
             so.ApplyModifiedPropertiesWithoutUndo();
@@ -103,10 +103,10 @@ namespace Game.Editor
             // Only the game ships; the old test loop stays in the project but out of the build.
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             AssetDatabase.SaveAssets();
-            Debug.Log("Steppe Rails: scene built at " + ScenePath + ". Press Play.");
+            Debug.Log("Rail Town: scene built at " + ScenePath + ". Press Play.");
         }
 
-        [MenuItem("Steppe Rails/Reset Levels Asset")]
+        [MenuItem("Rail Town/Reset Levels Asset")]
         public static void ResetLevels()
         {
             var asset = AssetDatabase.LoadAssetAtPath<LevelCatalogAsset>(LevelsPath);
@@ -118,12 +118,12 @@ namespace Game.Editor
             AssetDatabase.SaveAssets();
         }
 
-        [MenuItem("Steppe Rails/Build Windows Player")]
+        [MenuItem("Rail Town/Build Windows Player")]
         public static void BuildPlayer()
         {
-            const string path = "Builds/Windows/SteppeRails.exe";
+            const string path = "Builds/Windows/RailTown.exe";
             var report = BuildPipeline.BuildPlayer(EditorBuildSettings.scenes, path, BuildTarget.StandaloneWindows64, BuildOptions.None);
-            Debug.Log($"Steppe Rails: player build {report.summary.result}, {report.summary.totalErrors} errors, {report.summary.totalSize / 1048576} MB at {path}");
+            Debug.Log($"Rail Town: player build {report.summary.result}, {report.summary.totalErrors} errors, {report.summary.totalSize / 1048576} MB at {path}");
             if (Application.isBatchMode && report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded) EditorApplication.Exit(1);
         }
 
@@ -275,7 +275,7 @@ namespace Game.Editor
 
             var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "tex/World/Icon.png");
             if (icon != null) PlayerSettings.SetIcons(UnityEditor.Build.NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
-            PlayerSettings.productName = "Steppe Rails";
+            PlayerSettings.productName = "Rail Town";
             PlayerSettings.bundleVersion = "1.0.0";
             PlayerSettings.defaultScreenWidth = 1920;
             PlayerSettings.defaultScreenHeight = 1080;

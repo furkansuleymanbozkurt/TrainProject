@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Game.Runtime
 {
     /// <summary>The campaign as an asset: maps, prices and star times can be tuned without touching code.</summary>
-    [CreateAssetMenu(menuName = "Steppe Rails/Level Catalog")]
+    [CreateAssetMenu(menuName = "Rail Town/Level Catalog")]
     public sealed class LevelCatalogAsset : ScriptableObject
     {
         [SerializeField] private LevelSource[] levels;

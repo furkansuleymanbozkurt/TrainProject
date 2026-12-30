@@ -1,4 +1,4 @@
-# Steppe Rails
+# Rail Town
 
 Bozkırda geçen, izometrik bir tren ticareti oyunu. Şehirleri rayla bağla, birinin ürettiğini ötekine sat, treni büyüt, hedef altına ulaş. Unity 6000.3.5f1, URP.
 
@@ -9,8 +9,8 @@ Bozkırda geçen, izometrik bir tren ticareti oyunu. Şehirleri rayla bağla, bi
 ## Çalıştırma
 
 1. Projeyi Unity 6000.3.5f1 ile aç.
-2. Üst menüden **Steppe Rails > Oyunu Aç ve Oynat**, ya da `Assets/Scenes/SteppeRails.unity` sahnesini açıp Play.
-3. Windows sürümü için **Steppe Rails > Build Windows Player** (çıktı: `Builds/Windows`).
+2. Üst menüden **Rail Town > Oyunu Aç ve Oynat**, ya da `Assets/Scenes/RailTown.unity` sahnesini açıp Play.
+3. Windows sürümü için **Rail Town > Build Windows Player** (çıktı: `Builds/Windows`).
 
 `Assets/Scenes/Game.unity` ilk haftanın deneme sahnesidir, oyunun parçası değildir.
 

@@ -21,7 +21,7 @@ namespace Game.Runtime
 
         private readonly TrackPlan _plan = new TrackPlan();
         private readonly MeshForge _forge = new MeshForge();
-        private SteppeRailsGame _game;
+        private RailTownGame _game;
         private BuildTool _tool;
         private int _rotation = 1;
         private bool _dragging;
@@ -36,7 +36,7 @@ namespace Game.Runtime
         public Cell Hover { get; private set; }
         public bool Dragging => _dragging;
 
-        public void Bind(SteppeRailsGame game)
+        public void Bind(RailTownGame game)
         {
             _game = game;
             _dragging = false;
