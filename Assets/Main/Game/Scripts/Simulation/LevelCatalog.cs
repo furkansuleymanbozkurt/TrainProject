@@ -16,14 +16,14 @@ namespace Game.Simulation
         {
             new LevelSource
             {
-                id = "ilk-sefer", name = "İlk Sefer", seed = 11,
-                intro = "Dedenden kalan lokomotif, yarım kalmış bir hat ve boş bir kasa. Kervanköy'ü yeniden dünyaya bağla.",
+                id = "first-trip", name = "First Trip", seed = 11,
+                intro = "Your grandfather's engine, a half-finished line and an empty purse. Connect Wheatfield to the world again.",
                 startMoney = 260, targetMoney = 800, goldTime = 360f, silverTime = 600f,
                 cities = new[]
                 {
-                    new CityEntry("Kervanköy", true, 9f, new[] { Good.Grain }, Good.Salt, Good.Coal),
-                    new CityEntry("Tuzlu", true, 11f, new[] { Good.Salt }, Good.Grain, Good.Coal),
-                    new CityEntry("Karadağ", false, 12f, new[] { Good.Coal }, Good.Grain, Good.Salt)
+                    new CityEntry("Wheatfield", true, 9f, new[] { Good.Grain }, Good.Salt, Good.Coal),
+                    new CityEntry("Saltburn", true, 11f, new[] { Good.Salt }, Good.Grain, Good.Coal),
+                    new CityEntry("Blackhill", false, 12f, new[] { Good.Coal }, Good.Grain, Good.Salt)
                 },
                 map = new[]
                 {
@@ -40,15 +40,15 @@ namespace Game.Simulation
             },
             new LevelSource
             {
-                id = "nehir", name = "Nehir Geçidi", seed = 22,
-                intro = "Kızılsu iki yakayı ayırıyor. Köprü pahalıdır; nereden geçeceğini iyi seç.",
+                id = "river", name = "River Crossing", seed = 22,
+                intro = "A river splits the land in two. Bridges are expensive, so choose well where to cross.",
                 startMoney = 340, targetMoney = 2000, goldTime = 420f, silverTime = 720f,
                 cities = new[]
                 {
-                    new CityEntry("Kervanköy", true, 9f, new[] { Good.Grain }, Good.Salt),
-                    new CityEntry("Pamukova", true, 11f, new[] { Good.Cotton }, Good.Grain, Good.Salt),
-                    new CityEntry("Tuzlu", true, 12f, new[] { Good.Salt }, Good.Cotton, Good.Grain),
-                    new CityEntry("Kumkale", true, 8f, None, Good.Cotton, Good.Salt, Good.Grain)
+                    new CityEntry("Wheatfield", true, 9f, new[] { Good.Grain }, Good.Salt),
+                    new CityEntry("Cottondale", true, 11f, new[] { Good.Cotton }, Good.Grain, Good.Salt),
+                    new CityEntry("Saltburn", true, 12f, new[] { Good.Salt }, Good.Cotton, Good.Grain),
+                    new CityEntry("Sandfort", true, 8f, None, Good.Cotton, Good.Salt, Good.Grain)
                 },
                 map = new[]
                 {
@@ -67,15 +67,15 @@ namespace Game.Simulation
             },
             new LevelSource
             {
-                id = "karadag", name = "Karadağ Geçidi", seed = 33,
-                intro = "Dağın içinden tek bir geçit var. Demir iyi para eder ama yolu uzundur.",
+                id = "blackhill", name = "Blackhill Pass", seed = 33,
+                intro = "There is only one pass through the mountain. Iron pays well, but the way is long.",
                 startMoney = 380, targetMoney = 3200, goldTime = 540f, silverTime = 900f,
                 cities = new[]
                 {
-                    new CityEntry("Kervanköy", true, 9f, new[] { Good.Grain }, Good.Iron, Good.Salt),
-                    new CityEntry("Karadağ", true, 11f, new[] { Good.Coal }, Good.Grain, Good.Salt),
-                    new CityEntry("Tuzlu", true, 12f, new[] { Good.Salt }, Good.Grain, Good.Coal),
-                    new CityEntry("Demirkapı", true, 10f, new[] { Good.Iron }, Good.Coal, Good.Salt)
+                    new CityEntry("Wheatfield", true, 9f, new[] { Good.Grain }, Good.Iron, Good.Salt),
+                    new CityEntry("Blackhill", true, 11f, new[] { Good.Coal }, Good.Grain, Good.Salt),
+                    new CityEntry("Saltburn", true, 12f, new[] { Good.Salt }, Good.Grain, Good.Coal),
+                    new CityEntry("Irongate", true, 10f, new[] { Good.Iron }, Good.Coal, Good.Salt)
                 },
                 map = new[]
                 {
@@ -95,16 +95,16 @@ namespace Game.Simulation
             },
             new LevelSource
             {
-                id = "bozkir", name = "Bozkır Hattı", seed = 1871,
-                intro = "Beş şehir, tek hat. Bozkırın can damarını sen döşeyeceksin.",
+                id = "steppe", name = "Steppe Line", seed = 1871,
+                intro = "Five towns, one line. You will build the railway that keeps the steppe alive.",
                 startMoney = 350, targetMoney = 4500, goldTime = 660f, silverTime = 1080f,
                 cities = new[]
                 {
-                    new CityEntry("Kervanköy", true, 9f, new[] { Good.Grain }, Good.Salt),
-                    new CityEntry("Tuzlu", true, 12f, new[] { Good.Salt }, Good.Grain, Good.Coal),
-                    new CityEntry("Karadağ", false, 14f, new[] { Good.Coal }, Good.Cotton, Good.Grain),
-                    new CityEntry("Pamukova", true, 11f, new[] { Good.Cotton }, Good.Coal, Good.Salt),
-                    new CityEntry("Kumkale", false, 7f, None, Good.Cotton, Good.Salt, Good.Grain)
+                    new CityEntry("Wheatfield", true, 9f, new[] { Good.Grain }, Good.Salt),
+                    new CityEntry("Saltburn", true, 12f, new[] { Good.Salt }, Good.Grain, Good.Coal),
+                    new CityEntry("Blackhill", false, 14f, new[] { Good.Coal }, Good.Cotton, Good.Grain),
+                    new CityEntry("Cottondale", true, 11f, new[] { Good.Cotton }, Good.Coal, Good.Salt),
+                    new CityEntry("Sandfort", false, 7f, None, Good.Cotton, Good.Salt, Good.Grain)
                 },
                 map = new[]
                 {
@@ -126,18 +126,18 @@ namespace Game.Simulation
             },
             new LevelSource
             {
-                id = "hali-yolu", name = "Halı Yolu", seed = 55,
-                intro = "Yedi şehir, bir nehir, sarp kayalar. En değerli yük en uzakta: Halıcı'nın dokumaları.",
+                id = "carpet-road", name = "Carpet Road", seed = 55,
+                intro = "Seven towns, a river and steep rocks. The best cargo is the farthest: carpets from Weaverton.",
                 startMoney = 480, targetMoney = 8000, goldTime = 960f, silverTime = 1560f,
                 cities = new[]
                 {
-                    new CityEntry("Kervanköy", true, 9f, new[] { Good.Grain }, Good.Carpet, Good.Salt),
-                    new CityEntry("Tuzlu", true, 12f, new[] { Good.Salt }, Good.Cotton, Good.Grain),
-                    new CityEntry("Pamukova", false, 11f, new[] { Good.Cotton }, Good.Coal, Good.Grain),
-                    new CityEntry("Karadağ", true, 13f, new[] { Good.Coal }, Good.Grain, Good.Iron),
-                    new CityEntry("Demirkapı", true, 11f, new[] { Good.Iron }, Good.Coal, Good.Salt),
-                    new CityEntry("Kumkale", true, 7f, None, Good.Carpet, Good.Grain, Good.Cotton),
-                    new CityEntry("Halıcı", true, 12f, new[] { Good.Carpet }, Good.Cotton, Good.Iron)
+                    new CityEntry("Wheatfield", true, 9f, new[] { Good.Grain }, Good.Carpet, Good.Salt),
+                    new CityEntry("Saltburn", true, 12f, new[] { Good.Salt }, Good.Cotton, Good.Grain),
+                    new CityEntry("Cottondale", false, 11f, new[] { Good.Cotton }, Good.Coal, Good.Grain),
+                    new CityEntry("Blackhill", true, 13f, new[] { Good.Coal }, Good.Grain, Good.Iron),
+                    new CityEntry("Irongate", true, 11f, new[] { Good.Iron }, Good.Coal, Good.Salt),
+                    new CityEntry("Sandfort", true, 7f, None, Good.Carpet, Good.Grain, Good.Cotton),
+                    new CityEntry("Weaverton", true, 12f, new[] { Good.Carpet }, Good.Cotton, Good.Iron)
                 },
                 map = new[]
                 {
@@ -161,18 +161,18 @@ namespace Game.Simulation
             },
             new LevelSource
             {
-                id = "serbest", name = "Serbest Mod", seed = 77, endless = true,
-                intro = "Hedef yok, süre yok. Hayalindeki demiryolunu kur.",
+                id = "free", name = "Free Mode", seed = 77, endless = true,
+                intro = "No goal, no time limit. Build the railway of your dreams.",
                 startMoney = 900, targetMoney = 0, goldTime = 0f, silverTime = 0f,
                 cities = new[]
                 {
-                    new CityEntry("Kervanköy", true, 8f, new[] { Good.Grain }, Good.Carpet, Good.Salt),
-                    new CityEntry("Tuzlu", false, 11f, new[] { Good.Salt }, Good.Cotton, Good.Grain),
-                    new CityEntry("Pamukova", true, 10f, new[] { Good.Cotton }, Good.Coal, Good.Grain),
-                    new CityEntry("Karadağ", true, 12f, new[] { Good.Coal }, Good.Grain, Good.Iron),
-                    new CityEntry("Demirkapı", false, 11f, new[] { Good.Iron }, Good.Coal, Good.Salt),
-                    new CityEntry("Kumkale", true, 7f, None, Good.Carpet, Good.Grain, Good.Cotton),
-                    new CityEntry("Halıcı", true, 11f, new[] { Good.Carpet }, Good.Cotton, Good.Iron)
+                    new CityEntry("Wheatfield", true, 8f, new[] { Good.Grain }, Good.Carpet, Good.Salt),
+                    new CityEntry("Saltburn", false, 11f, new[] { Good.Salt }, Good.Cotton, Good.Grain),
+                    new CityEntry("Cottondale", true, 10f, new[] { Good.Cotton }, Good.Coal, Good.Grain),
+                    new CityEntry("Blackhill", true, 12f, new[] { Good.Coal }, Good.Grain, Good.Iron),
+                    new CityEntry("Irongate", false, 11f, new[] { Good.Iron }, Good.Coal, Good.Salt),
+                    new CityEntry("Sandfort", true, 7f, None, Good.Carpet, Good.Grain, Good.Cotton),
+                    new CityEntry("Weaverton", true, 11f, new[] { Good.Carpet }, Good.Cotton, Good.Iron)
                 },
                 map = new[]
                 {
@@ -200,12 +200,12 @@ namespace Game.Simulation
         /// <summary>The loop behind the main menu.</summary>
         public static LevelSource Menu() => new LevelSource
         {
-            id = "menu", name = "Menü", seed = 5, endless = true, startMoney = 1000,
+            id = "menu", name = "Menu", seed = 5, endless = true, startMoney = 1000,
             startWagons = new[] { WagonKind.Cargo, WagonKind.Passenger, WagonKind.Cargo },
             cities = new[]
             {
-                new CityEntry("Kervanköy", true, 5f, new[] { Good.Grain, Good.Cotton }, Good.Salt),
-                new CityEntry("Tuzlu", true, 5f, new[] { Good.Coal, Good.Salt }, Good.Grain)
+                new CityEntry("Wheatfield", true, 5f, new[] { Good.Grain, Good.Cotton }, Good.Salt),
+                new CityEntry("Saltburn", true, 5f, new[] { Good.Coal, Good.Salt }, Good.Grain)
             },
             map = new[]
             {

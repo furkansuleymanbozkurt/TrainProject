@@ -1,66 +1,66 @@
 # Rail Town
 
-Bozkırda geçen, izometrik bir tren ticareti oyunu. Şehirleri rayla bağla, birinin ürettiğini ötekine sat, treni büyüt, hedef altına ulaş. Unity 6000.3.5f1, URP.
+An isometric train trading game set in the steppe. Connect towns with rails, buy where goods are made, sell where they are wanted, grow the train and reach the money goal. Unity 6000.3.5f1, URP.
 
-![Menü](Docs/Ekranlar/menu.jpg)
-![İstasyon](Docs/Ekranlar/istasyon.jpg)
-![Köprü](Docs/Ekranlar/kopru.jpg)
+![Menu](Docs/Screenshots/menu.jpg)
+![Station](Docs/Screenshots/station.jpg)
+![Bridge](Docs/Screenshots/bridge.jpg)
 
-## Çalıştırma
+## Running
 
-1. Projeyi Unity 6000.3.5f1 ile aç.
-2. Üst menüden **Rail Town > Oyunu Aç ve Oynat**, ya da `Assets/Scenes/RailTown.unity` sahnesini açıp Play.
-3. Windows sürümü için **Rail Town > Build Windows Player** (çıktı: `Builds/Windows`).
+1. Open the project with Unity 6000.3.5f1.
+2. Choose **Rail Town > Open and Play** in the top menu, or open `Assets/Scenes/RailTown.unity` and press Play.
+3. For a Windows build choose **Rail Town > Build Windows Player** (output: `Builds/Windows`).
 
-`Assets/Scenes/Game.unity` ilk haftanın deneme sahnesidir, oyunun parçası değildir.
+`Assets/Scenes/Game.unity` is the test scene from the first week. It is not part of the game.
 
-## Nasıl oynanır
+## How to play
 
-Döngü: **istasyon → yolculuk → pazar → geliştirme**. İlk bölüm bunu adım adım öğretir.
+The loop: **station → journey → market → upgrade**. The first level teaches it step by step.
 
-| Tuş | İş |
+| Key | Action |
 | --- | --- |
-| W / S | Hızlan / fren ve geri |
-| 1, sol tuşla sürükle | Ray döşe (makas, viraj ve köprü kendiliğinden oluşur) |
-| 2 | Ray sök |
-| Ctrl+Z / Ctrl+Y | Geri al / yinele |
-| Sağ tuşla sürükle, tekerlek | Kamerayı kaydır, yakınlaş |
-| Şehir tabelasına tıkla | Hedef durağı seç (makaslar ayarlanır) |
-| T / F / H | Treni çevir / takip et / düdük |
-| Esc | Aracı bırak, duraklat |
+| W / S | Speed up / brake and reverse |
+| 1, drag with the left button | Lay rails (switches, curves and bridges are made for you) |
+| 2 | Remove rails |
+| Ctrl+Z / Ctrl+Y | Undo / redo |
+| Right drag, mouse wheel | Move the camera, zoom |
+| Click a town sign | Choose the next stop (switches are set for you) |
+| T / F / H | Turn the train / follow it / whistle |
+| Esc | Put the tool down, pause |
 
-Tabelada yeşil daire şehrin ürettiği, turuncu daire aradığı maldır.
+On a town sign a green circle is what the town makes, an orange circle is what it wants.
 
-- **Kazanma:** bütün şehirler bağlı ve kasa hedefte. Süreye göre 1-3 yıldız.
-- **Kaybetme:** para, yük ve yolcu bitince.
-- **Bölümler:** beş bölüm ve serbest mod. Yarım kalan sefer menüden sürer.
+- **Win:** all towns are connected and the money goal is reached. 1 to 3 stars, by time.
+- **Lose:** no money, no cargo and no passengers.
+- **Levels:** five levels and a free mode. An unfinished run continues from the menu.
 
-## Kod yapısı
+## Code structure
 
-| Derleme | İçerik |
+| Assembly | Contents |
 | --- | --- |
-| `Game.Collections` | Kendi veri yapılarımız |
-| `Game.Simulation` | Saf C# oyun çekirdeği, UnityEngine referansı yok |
-| `Game.Runtime` | Görüntü, girdi, arayüz ve ses |
-| `Game.Editor` | Sahne kurucu ve derleme menüsü |
-| `Tests` | EditMode testleri |
+| `Game.Collections` | Our own data structures |
+| `Game.Simulation` | Pure C# game core, no UnityEngine reference |
+| `Game.Runtime` | Graphics, input, UI and sound |
+| `Game.Editor` | Scene builder and build menu |
+| `Tests` | EditMode tests |
 
-| Yapı | Kullanıldığı yer | Maliyet |
+| Structure | Used for | Cost |
 | --- | --- | --- |
-| `ArrayStack` | Ray geri al / yinele | Push, Pop: O(1) amortize |
-| `RingQueue` | Peronda bekleyen yolcular | Enqueue, Dequeue: O(1) amortize |
-| `DoublyLinkedList` | Vagon dizisi | Ekle, çıkar: O(1); ters çevir: O(n) |
-| `MinHeap` | Rota bulma (Dijkstra) | Push, Pop: O(log n) |
-| `MergeSort` | Pazar listesi | O(n log n), kararlı |
+| `ArrayStack` | Undo / redo of rails | Push, Pop: amortized O(1) |
+| `RingQueue` | Passengers waiting on the platform | Enqueue, Dequeue: amortized O(1) |
+| `DoublyLinkedList` | The wagons | Add, remove: O(1); reverse: O(n) |
+| `MinHeap` | Route finding (Dijkstra) | Push, Pop: O(log n) |
+| `MergeSort` | Market list | O(n log n), stable |
 
-Oynanış kodunda hazır `Stack`, `Queue`, `LinkedList`, `PriorityQueue`, `Sort` ve `OrderBy` kullanılmaz; `BannedApiTests` bunu denetler.
+The gameplay code does not use the built-in `Stack`, `Queue`, `LinkedList`, `PriorityQueue`, `Sort` or `OrderBy`. `BannedApiTests` checks this.
 
-## Testler
+## Tests
 
-**Window > General > Test Runner > EditMode > Run All**. Testlerden biri, beş bölümü baştan sona oynayan bir bottur; her bölümün kazanılabildiğini gösterir.
+**Window > General > Test Runner > EditMode > Run All**. One of the tests is a bot that plays all five levels from start to end and shows that each can be won.
 
-Haritalar `LevelCatalog.cs` içinde metin olarak durur, `Resources/Levels.asset` üzerinden düzenlenebilir.
+The maps are text in `LevelCatalog.cs` and can be edited in `Resources/Levels.asset`.
 
-## Lisans
+## License
 
-Yazı tipleri Alfa Slab One ve Fira Sans, SIL Open Font License ile dağıtılır (`Assets/Main/Game/Fonts`). Tasarım belgesi: `Assets/GDD.pdf`.
+The fonts Alfa Slab One and Fira Sans are distributed under the SIL Open Font License (`Assets/Main/Game/Fonts`). Design document: `Docs/GDD.pdf` (Turkish original: `Assets/GDD.pdf`).

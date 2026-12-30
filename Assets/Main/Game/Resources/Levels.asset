@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: Levels
   m_EditorClassIdentifier: Game.Runtime::Game.Runtime.LevelCatalogAsset
   levels:
-  - id: ilk-sefer
-    name: "\u0130lk Sefer"
-    intro: "Dedenden kalan lokomotif, yar\u0131m kalm\u0131\u015F bir hat ve bo\u015F
-      bir kasa. Kervank\xF6y'\xFC yeniden d\xFCnyaya ba\u011Fla."
+  - id: first-trip
+    name: First Trip
+    intro: Your grandfather's engine, a half-finished line and an empty purse. Connect
+      Wheatfield to the world again.
     startMoney: 260
     targetMoney: 800
     goldTime: 360
@@ -25,17 +25,17 @@ MonoBehaviour:
     endless: 0
     startWagons: 0000000001000000
     cities:
-    - name: "Kervank\xF6y"
+    - name: Wheatfield
       eastWest: 1
       passengerInterval: 9
       produces: 01000000
       wants: 0300000000000000
-    - name: Tuzlu
+    - name: Saltburn
       eastWest: 1
       passengerInterval: 11
       produces: 03000000
       wants: 0100000000000000
-    - name: "Karada\u011F"
+    - name: Blackhill
       eastWest: 0
       passengerInterval: 12
       produces: 00000000
@@ -50,10 +50,10 @@ MonoBehaviour:
     - ......#.......
     - ..T.......#...
     - .......T....#.
-  - id: nehir
-    name: "Nehir Ge\xE7idi"
-    intro: "K\u0131z\u0131lsu iki yakay\u0131 ay\u0131r\u0131yor. K\xF6pr\xFC pahal\u0131d\u0131r;
-      nereden ge\xE7ece\u011Fini iyi se\xE7."
+  - id: river
+    name: River Crossing
+    intro: A river splits the land in two. Bridges are expensive, so choose well
+      where to cross.
     startMoney: 340
     targetMoney: 2000
     goldTime: 420
@@ -62,22 +62,22 @@ MonoBehaviour:
     endless: 0
     startWagons: 0000000001000000
     cities:
-    - name: "Kervank\xF6y"
+    - name: Wheatfield
       eastWest: 1
       passengerInterval: 9
       produces: 01000000
       wants: 03000000
-    - name: Pamukova
+    - name: Cottondale
       eastWest: 1
       passengerInterval: 11
       produces: 02000000
       wants: 0100000003000000
-    - name: Tuzlu
+    - name: Saltburn
       eastWest: 1
       passengerInterval: 12
       produces: 03000000
       wants: 0200000001000000
-    - name: Kumkale
+    - name: Sandfort
       eastWest: 1
       passengerInterval: 8
       produces: 
@@ -94,10 +94,10 @@ MonoBehaviour:
     - .......~........
     - ...T...~...#....
     - .......~........
-  - id: karadag
-    name: "Karada\u011F Ge\xE7idi"
-    intro: "Da\u011F\u0131n i\xE7inden tek bir ge\xE7it var. Demir iyi para eder
-      ama yolu uzundur."
+  - id: blackhill
+    name: Blackhill Pass
+    intro: There is only one pass through the mountain. Iron pays well, but the way
+      is long.
     startMoney: 380
     targetMoney: 3200
     goldTime: 540
@@ -106,22 +106,22 @@ MonoBehaviour:
     endless: 0
     startWagons: 0000000001000000
     cities:
-    - name: "Kervank\xF6y"
+    - name: Wheatfield
       eastWest: 1
       passengerInterval: 9
       produces: 01000000
       wants: 0400000003000000
-    - name: "Karada\u011F"
+    - name: Blackhill
       eastWest: 1
       passengerInterval: 11
       produces: 00000000
       wants: 0100000003000000
-    - name: Tuzlu
+    - name: Saltburn
       eastWest: 1
       passengerInterval: 12
       produces: 03000000
       wants: 0100000000000000
-    - name: "Demirkap\u0131"
+    - name: Irongate
       eastWest: 1
       passengerInterval: 10
       produces: 04000000
@@ -139,10 +139,10 @@ MonoBehaviour:
     - ........##........
     - ..T.....#.....T...
     - ........#.........
-  - id: bozkir
-    name: "Bozk\u0131r Hatt\u0131"
-    intro: "Be\u015F \u015Fehir, tek hat. Bozk\u0131r\u0131n can damar\u0131n\u0131
-      sen d\xF6\u015Feyeceksin."
+  - id: steppe
+    name: Steppe Line
+    intro: Five towns, one line. You will build the railway that keeps the steppe
+      alive.
     startMoney: 350
     targetMoney: 4500
     goldTime: 660
@@ -151,27 +151,27 @@ MonoBehaviour:
     endless: 0
     startWagons: 0000000001000000
     cities:
-    - name: "Kervank\xF6y"
+    - name: Wheatfield
       eastWest: 1
       passengerInterval: 9
       produces: 01000000
       wants: 03000000
-    - name: Tuzlu
+    - name: Saltburn
       eastWest: 1
       passengerInterval: 12
       produces: 03000000
       wants: 0100000000000000
-    - name: "Karada\u011F"
+    - name: Blackhill
       eastWest: 0
       passengerInterval: 14
       produces: 00000000
       wants: 0200000001000000
-    - name: Pamukova
+    - name: Cottondale
       eastWest: 1
       passengerInterval: 11
       produces: 02000000
       wants: 0000000003000000
-    - name: Kumkale
+    - name: Sandfort
       eastWest: 0
       passengerInterval: 7
       produces: 
@@ -191,10 +191,10 @@ MonoBehaviour:
     - ...........#.....T..
     - ...........#........
     - ...........#........
-  - id: hali-yolu
-    name: "Hal\u0131 Yolu"
-    intro: "Yedi \u015Fehir, bir nehir, sarp kayalar. En de\u011Ferli y\xFCk en uzakta:
-      Hal\u0131c\u0131'n\u0131n dokumalar\u0131."
+  - id: carpet-road
+    name: Carpet Road
+    intro: 'Seven towns, a river and steep rocks. The best cargo is the farthest:
+      carpets from Weaverton.'
     startMoney: 480
     targetMoney: 8000
     goldTime: 960
@@ -203,37 +203,37 @@ MonoBehaviour:
     endless: 0
     startWagons: 0000000001000000
     cities:
-    - name: "Kervank\xF6y"
+    - name: Wheatfield
       eastWest: 1
       passengerInterval: 9
       produces: 01000000
       wants: 0500000003000000
-    - name: Tuzlu
+    - name: Saltburn
       eastWest: 1
       passengerInterval: 12
       produces: 03000000
       wants: 0200000001000000
-    - name: Pamukova
+    - name: Cottondale
       eastWest: 0
       passengerInterval: 11
       produces: 02000000
       wants: 0000000001000000
-    - name: "Karada\u011F"
+    - name: Blackhill
       eastWest: 1
       passengerInterval: 13
       produces: 00000000
       wants: 0100000004000000
-    - name: "Demirkap\u0131"
+    - name: Irongate
       eastWest: 1
       passengerInterval: 11
       produces: 04000000
       wants: 0000000003000000
-    - name: Kumkale
+    - name: Sandfort
       eastWest: 1
       passengerInterval: 7
       produces: 
       wants: 050000000100000002000000
-    - name: "Hal\u0131c\u0131"
+    - name: Weaverton
       eastWest: 1
       passengerInterval: 12
       produces: 05000000
@@ -255,9 +255,9 @@ MonoBehaviour:
     - .........~~.............
     - ...T......~...1......T..
     - ..........~.............
-  - id: serbest
-    name: Serbest Mod
-    intro: "Hedef yok, s\xFCre yok. Hayalindeki demiryolunu kur."
+  - id: free
+    name: Free Mode
+    intro: No goal, no time limit. Build the railway of your dreams.
     startMoney: 900
     targetMoney: 0
     goldTime: 0
@@ -266,37 +266,37 @@ MonoBehaviour:
     endless: 1
     startWagons: 0000000001000000
     cities:
-    - name: "Kervank\xF6y"
+    - name: Wheatfield
       eastWest: 1
       passengerInterval: 8
       produces: 01000000
       wants: 0500000003000000
-    - name: Tuzlu
+    - name: Saltburn
       eastWest: 0
       passengerInterval: 11
       produces: 03000000
       wants: 0200000001000000
-    - name: Pamukova
+    - name: Cottondale
       eastWest: 1
       passengerInterval: 10
       produces: 02000000
       wants: 0000000001000000
-    - name: "Karada\u011F"
+    - name: Blackhill
       eastWest: 1
       passengerInterval: 12
       produces: 00000000
       wants: 0100000004000000
-    - name: "Demirkap\u0131"
+    - name: Irongate
       eastWest: 0
       passengerInterval: 11
       produces: 04000000
       wants: 0000000003000000
-    - name: Kumkale
+    - name: Sandfort
       eastWest: 1
       passengerInterval: 7
       produces: 
       wants: 050000000100000002000000
-    - name: "Hal\u0131c\u0131"
+    - name: Weaverton
       eastWest: 1
       passengerInterval: 11
       produces: 05000000

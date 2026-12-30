@@ -28,8 +28,8 @@ namespace Game.Simulation
         public const int MaxLevel = 3;
 
         private static readonly int[] Prices = { 160, 320, 600 };
-        private static readonly string[] Names = { "Motor", "Kazan", "Geniş Kasa", "Konfor" };
-        private static readonly string[] Effects = { "Azami hız artar", "Daha çabuk hızlanır, az kömür yakar", "Yük vagonu +4 birim alır", "Biletler %20 pahalanır" };
+        private static readonly string[] Names = { "Engine", "Boiler", "Hopper", "Comfort" };
+        private static readonly string[] Effects = { "Higher top speed", "Speeds up faster, burns less coal", "Cargo wagons hold +4 units", "Tickets cost 20% more" };
 
         public static string Name(UpgradeKind kind) => Names[(int)kind];
         public static string Effect(UpgradeKind kind) => Effects[(int)kind];

@@ -31,8 +31,8 @@ namespace Game.Runtime
 
         private static string Folder;
 
-        private static string ProfilePath => Path.Combine(Folder, "profil.json");
-        private static string RunPath => Path.Combine(Folder, "sefer.json");
+        private static string ProfilePath => Path.Combine(Folder, "profile.json");
+        private static string RunPath => Path.Combine(Folder, "run.json");
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() => Use(Application.persistentDataPath);
@@ -82,7 +82,7 @@ namespace Game.Runtime
         public static void DropRun()
         {
             try { File.Delete(RunPath); }
-            catch (IOException e) { Debug.LogWarning("Kayıt silinemedi: " + e.Message); }
+            catch (IOException e) { Debug.LogWarning("Could not delete the save: " + e.Message); }
         }
 
         private static LevelRecord Find(string level)
@@ -100,7 +100,7 @@ namespace Game.Runtime
             }
             catch (Exception e)
             {
-                Debug.LogWarning($"Kayıt okunamadı ({path}): {e.Message}");
+                Debug.LogWarning($"Could not read the save ({path}): {e.Message}");
                 return null;
             }
         }
@@ -117,7 +117,7 @@ namespace Game.Runtime
             }
             catch (Exception e)
             {
-                Debug.LogWarning($"Kayıt yazılamadı ({path}): {e.Message}");
+                Debug.LogWarning($"Could not write the save ({path}): {e.Message}");
             }
         }
     }

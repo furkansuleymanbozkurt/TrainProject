@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="tr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <title>Rail Town GDD</title>
@@ -31,25 +31,25 @@
 </head>
 <body>
 
-<div class="tag">GDD · TEK SAYFA</div>
+<div class="tag">GDD · ONE PAGE</div>
 <h1>RAIL TOWN</h1>
-<p class="sub">3D izometrik tren / ticaret oyunu · Unity 6 · PC</p>
+<p class="sub">3D isometric train / trading game · Unity 6 · PC</p>
 
 <section>
   <h2><span>1</span>High Concept</h2>
-  <p>Rayları kendin döşediğin, trenle istasyonlar arasında mal ve yolcu taşıyıp ticaret yaptığın bir izometrik tren oyunu. Kazandığın parayla hattını uzatıyor, yeni şehirleri birbirine bağlıyorsun.</p>
+  <p>An isometric train game where you lay the rails yourself, carry goods and passengers between stations, and trade. With the money you earn you extend your line and connect new towns.</p>
 </section>
 
 <section>
   <h2><span>2</span>Core Loop</h2>
   <div class="loop">
-    <div>İstasyon</div><b>→</b><div>Yolculuk</div><b>→</b><div>Pazar</div><b>→</b><div>Geliştirme</div><b>↺</b>
+    <div>Station</div><b>→</b><div>Journey</div><b>→</b><div>Market</div><b>→</b><div>Upgrade</div><b>↺</b>
   </div>
   <ul>
-    <li><b>İstasyon:</b> yük al, yolcuları sırayla bindir, vagon ekle.</li>
-    <li><b>Yolculuk:</b> rotayı ve makasları seç, treni sür.</li>
-    <li><b>Pazar:</b> varınca malı sat, yolcuyu indir, para kazan.</li>
-    <li><b>Geliştirme:</b> yeni ray, vagon ve parça al, yeni şehre hat çek.</li>
+    <li><b>Station:</b> load cargo, board passengers in order, add wagons.</li>
+    <li><b>Journey:</b> choose the route and the switches, drive the train.</li>
+    <li><b>Market:</b> sell the goods, let passengers off, earn money.</li>
+    <li><b>Upgrade:</b> buy rails, wagons and parts, build a line to a new town.</li>
   </ul>
 </section>
 
@@ -57,21 +57,21 @@
   <h2><span>3</span>MVP</h2>
   <div class="cols">
     <div>
-      <b>Kontroller</b>
+      <b>Controls</b>
       <ul>
-        <li>W / S: hızlan, yavaşla</li>
-        <li>Fare: ray parçası koy / sil, makas değiştir</li>
-        <li>Ctrl+Z / Ctrl+Y: ray döşerken geri al / ileri al</li>
-        <li>Kamera: kaydır ve yakınlaştır</li>
+        <li>W / S: speed up, slow down</li>
+        <li>Mouse: place / remove rails, change switches</li>
+        <li>Ctrl+Z / Ctrl+Y: undo / redo while building</li>
+        <li>Camera: pan and zoom</li>
       </ul>
     </div>
     <div>
-      <b>Temel mekanik</b>
+      <b>Core mechanics</b>
       <ul>
-        <li>Izgara üzerinde düz ve viraj ray döşeme</li>
-        <li>Tren raylarda gider, vagonlar arkasından takip eder</li>
-        <li>İstasyonda al-sat (fiyat şehre göre değişir)</li>
-        <li>Yolcu taşıma <small>(opsiyonel, vakit kalırsa)</small></li>
+        <li>Laying straight and curved rails on a grid</li>
+        <li>The train runs on the rails and the wagons follow it</li>
+        <li>Buying and selling at stations (prices depend on the town)</li>
+        <li>Carrying passengers <small>(optional, if time allows)</small></li>
       </ul>
     </div>
   </div>
@@ -80,30 +80,30 @@
 <section>
   <h2><span>4</span>Win / Lose</h2>
   <ul>
-    <li><b>Kazanma:</b> bölümdeki tüm şehirleri hatla bağlamak ve hedef parayı biriktirmek.</li>
-    <li><b>Kaybetme:</b> paranın bitmesi; ray alamıyor ve yük taşıyamıyor durumda kalmak.</li>
+    <li><b>Win:</b> connect all towns in the level and reach the target money.</li>
+    <li><b>Lose:</b> run out of money, with no way to buy rails or carry cargo.</li>
   </ul>
 </section>
 
 <section>
-  <h2><span>5</span>Görsel ve İşitsel Stil</h2>
+  <h2><span>5</span>Visual and Audio Style</h2>
   <ul>
-    <li>Low-poly 3D, sabit açılı izometrik kamera, bozkır/çöl tonları (turuncu, kahve, koyu gri).</li>
-    <li>1800'lerin buharlı trenleri, sade ve okunaklı arayüz.</li>
-    <li>Ses: buhar ve ray tıkırtısı, istasyon düdüğü, para sesi, sakin arka plan müziği.</li>
+    <li>Low-poly 3D, fixed-angle isometric camera, steppe/desert colours (orange, brown, dark grey).</li>
+    <li>Steam trains of the 1800s, a simple and readable interface.</li>
+    <li>Sound: steam and rail clacks, station whistle, coins, calm background music.</li>
   </ul>
 </section>
 
 <section>
-  <h2><span>6</span>Out of Box (Kapsam Dışı)</h2>
+  <h2><span>6</span>Out of Scope</h2>
   <ul>
-    <li>Haydut saldırıları, fırtınalar ve hava olayları</li>
-    <li>Zaman geri sarma (Time Compass)</li>
-    <li>Hikaye, ara sahneler, diyaloglar</li>
-    <li>Çok oyunculu mod, mobil sürüm</li>
+    <li>Bandit attacks, storms and weather</li>
+    <li>Rewinding time (Time Compass)</li>
+    <li>Story, cutscenes, dialogues</li>
+    <li>Multiplayer, mobile version</li>
   </ul>
 </section>
 
-<div class="foot"><span>Rail Town · Game Design Document</span><span>Aralık 2026</span></div>
+<div class="foot"><span>Rail Town · Game Design Document</span><span>December 2026</span></div>
 </body>
 </html>

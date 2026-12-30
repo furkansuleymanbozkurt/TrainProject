@@ -60,7 +60,7 @@ namespace Game.Runtime
         {
             var r = _game.Session.Editor.Undo();
             if (r == EditResult.Ok) _game.Sfx.Remove();
-            else if (r == EditResult.NothingToDo) _game.Toast("Geri alınacak bir şey yok.");
+            else if (r == EditResult.NothingToDo) _game.Toast("Nothing to undo.");
             else _game.Report(r);
             _ghostKey = 0;
         }
@@ -69,7 +69,7 @@ namespace Game.Runtime
         {
             var r = _game.Session.Editor.Redo();
             if (r == EditResult.Ok) _game.Sfx.Build();
-            else if (r == EditResult.NothingToDo) _game.Toast("İleri alınacak bir şey yok.");
+            else if (r == EditResult.NothingToDo) _game.Toast("Nothing to redo.");
             else _game.Report(r);
             _ghostKey = 0;
         }
@@ -220,7 +220,7 @@ namespace Game.Runtime
             var session = _game.Session;
             if (session.Grid[cell].IsEmpty)
             {
-                if (loud) _game.Toast("Burada sökülecek ray yok.");
+                if (loud) _game.Toast("No rails to remove here.");
                 return;
             }
             var r = session.Editor.Remove(cell);

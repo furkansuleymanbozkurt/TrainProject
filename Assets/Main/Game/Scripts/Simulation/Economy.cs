@@ -46,7 +46,7 @@ namespace Game.Simulation
         public int Growth { get; private set; }
         public int Level => Growth >= CityPoints ? 3 : Growth >= TownPoints ? 2 : 1;
         public float LevelProgress => Level == 3 ? 1f : Level == 2 ? (Growth - TownPoints) / (float)(CityPoints - TownPoints) : Growth / (float)TownPoints;
-        public string Rank => Level == 3 ? "Şehir" : Level == 2 ? "Kasaba" : "Köy";
+        public string Rank => Level == 3 ? "City" : Level == 2 ? "Town" : "Village";
 
         /// <summary>Adds deliveries; true when the town reaches a new level.</summary>
         public bool Grow(int points)

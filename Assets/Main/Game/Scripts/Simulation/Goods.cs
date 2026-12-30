@@ -14,7 +14,7 @@ namespace Game.Simulation
     {
         public const int Count = 6;
 
-        private static readonly string[] Names = { "Kömür", "Tahıl", "Pamuk", "Tuz", "Demir", "Halı" };
+        private static readonly string[] Names = { "Coal", "Grain", "Cotton", "Salt", "Iron", "Carpet" };
         private static readonly int[] BasePrices = { 12, 10, 16, 14, 20, 30 };
 
         public static string Name(Good good) => Names[(int)good];

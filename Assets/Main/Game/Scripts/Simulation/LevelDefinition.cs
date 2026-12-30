@@ -50,7 +50,7 @@ namespace Game.Simulation
 
         public int StarsFor(float seconds) => seconds <= GoldTime ? 3 : seconds <= SilverTime ? 2 : 1;
 
-        public static LevelDefinition Steppe() => LevelCatalog.Find("bozkir").Parse();
+        public static LevelDefinition Steppe() => LevelCatalog.Find("steppe").Parse();
     }
 
     [Serializable]

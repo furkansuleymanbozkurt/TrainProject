@@ -77,25 +77,25 @@ namespace Game.Runtime
             head.lineSpacing = 0.82f;
             Ui.Shade(head, 4f);
             Ui.Put(head, Ui.Top, 0f, -96f, 600f, 220f);
-            Ui.Put(Ui.Label(side, "Rayı döşe, yükü taşı, bozkırı birleştir.", 26, TextAnchor.MiddleCenter, Ui.Muted), Ui.Top, 0f, -322f, 560f, 40f);
+            Ui.Put(Ui.Label(side, "Lay rails, carry goods, connect the towns.", 26, TextAnchor.MiddleCenter, Ui.Muted), Ui.Top, 0f, -322f, 560f, 40f);
 
             float y = -420f;
             var save = Profile.LoadRun();
             if (save != null && _game.HasLevel(save.level))
             {
-                Big(side, "Devam Et", y, () => _game.ContinueRun(), Ui.Good);
+                Big(side, "Continue", y, () => _game.ContinueRun(), Ui.Good);
                 y -= 82f;
             }
-            Big(side, Profile.TutorialDone ? "Bölümler" : "Yolculuğa Başla", y, () => { if (Profile.TutorialDone) ShowLevels(); else _game.StartLevel(0); });
+            Big(side, Profile.TutorialDone ? "Levels" : "Start the Journey", y, () => { if (Profile.TutorialDone) ShowLevels(); else _game.StartLevel(0); });
             y -= 82f;
             if (!Profile.TutorialDone)
             {
-                Big(side, "Bölümler", y, ShowLevels, Ui.Quiet);
+                Big(side, "Levels", y, ShowLevels, Ui.Quiet);
                 y -= 82f;
             }
-            Big(side, "Ayarlar", y, () => ShowSettings(_title), Ui.Quiet);
-            Big(side, "Çıkış", y - 82f, () => _game.Quit(), Ui.Quiet);
-            Ui.Put(Ui.Label(side, $"Sürüm {Application.version}", 18, TextAnchor.MiddleCenter, Ui.Muted), Ui.Bottom, 0f, 18f, 400f, 26f);
+            Big(side, "Settings", y, () => ShowSettings(_title), Ui.Quiet);
+            Big(side, "Quit", y - 82f, () => _game.Quit(), Ui.Quiet);
+            Ui.Put(Ui.Label(side, $"Version {Application.version}", 18, TextAnchor.MiddleCenter, Ui.Muted), Ui.Bottom, 0f, 18f, 400f, 26f);
         }
 
         // ----- levels -----
@@ -110,10 +110,10 @@ namespace Game.Runtime
         {
             CloseAll();
             _levels = Screen("Levels", 0.72f);
-            Ui.Put(Ui.Label(_levels, "Bölümler", 60, TextAnchor.MiddleCenter, Ui.Gold, false, true), Ui.Top, 0f, -60f, 800f, 80f);
+            Ui.Put(Ui.Label(_levels, "Levels", 60, TextAnchor.MiddleCenter, Ui.Gold, false, true), Ui.Top, 0f, -60f, 800f, 80f);
             var levels = LevelCatalogAsset.Levels;
             for (int i = 0; i < levels.Length; i++) LevelCard(levels, i);
-            var back = Ui.MakeButton(_levels, "Geri", 28, () => { _game.Sfx.Click(); ShowTitle(); }, out _, Ui.Quiet);
+            var back = Ui.MakeButton(_levels, "Back", 28, () => { _game.Sfx.Click(); ShowTitle(); }, out _, Ui.Quiet);
             Ui.Put(back, Ui.Bottom, 0f, 40f, 260f, 62f);
         }
 
@@ -126,12 +126,12 @@ namespace Game.Runtime
 
             Ui.Put(Ui.Label(card, level.endless ? level.name : $"{i + 1}. {level.name}", 30, TextAnchor.MiddleLeft, open ? Ui.Gold : Ui.Muted, false, true), Ui.TopLeft, 24f, -20f, 410f, 40f);
             Ui.Put(Ui.Label(card, level.intro, 21, TextAnchor.UpperLeft, open ? Ui.Text : Ui.Muted), Ui.TopLeft, 24f, -68f, 408f, 86f);
-            Ui.Put(Ui.Label(card, level.endless ? $"{level.cities.Length} şehir" : $"{level.cities.Length} şehir  ·  hedef {level.targetMoney} altın", 21, TextAnchor.MiddleLeft, Ui.Muted), Ui.TopLeft, 24f, -162f, 408f, 30f);
+            Ui.Put(Ui.Label(card, level.endless ? $"{level.cities.Length} towns" : $"{level.cities.Length} towns  ·  goal {level.targetMoney} gold", 21, TextAnchor.MiddleLeft, Ui.Muted), Ui.TopLeft, 24f, -162f, 408f, 30f);
 
             if (!open)
             {
                 Ui.Put(Ui.Icon(card, "lock", Ui.Muted), Ui.Bottom, 0f, 54f, 48f, 48f);
-                Ui.Put(Ui.Label(card, level.endless ? $"Açmak için {levels[1].name} bölümünü bitir" : "Açmak için önceki bölümü bitir", 19, TextAnchor.MiddleCenter, Ui.Muted), Ui.Bottom, 0f, 20f, 420f, 28f);
+                Ui.Put(Ui.Label(card, level.endless ? $"Finish {levels[1].name} to unlock" : "Finish the previous level to unlock", 19, TextAnchor.MiddleCenter, Ui.Muted), Ui.Bottom, 0f, 20f, 420f, 28f);
                 return;
             }
 
@@ -139,10 +139,10 @@ namespace Game.Runtime
             {
                 int stars = Profile.Stars(level.id);
                 for (int s = 0; s < 3; s++) Ui.Put(Ui.Icon(card, "star", s < stars ? Ui.Gold : new Color(1f, 1f, 1f, 0.14f)), Ui.BottomLeft, 24f + s * 46f, 78f, 42f, 42f);
-                string time = Profile.Best(level.id) > 0f ? $"En iyi {Ui.Time(Profile.Best(level.id))}" : $"3 yıldız: {Ui.Time(level.goldTime)}";
+                string time = Profile.Best(level.id) > 0f ? $"Best {Ui.Time(Profile.Best(level.id))}" : $"3 stars: {Ui.Time(level.goldTime)}";
                 Ui.Put(Ui.Label(card, time, 21, TextAnchor.MiddleRight, Ui.Muted), Ui.BottomRight, -24f, 84f, 220f, 30f);
             }
-            var play = Ui.MakeButton(card, "Oyna", 26, () => { _game.Sfx.Click(); _game.StartLevel(i); }, out _);
+            var play = Ui.MakeButton(card, "Play", 26, () => { _game.Sfx.Click(); _game.StartLevel(i); }, out _);
             Ui.Put(play, Ui.Bottom, 0f, 16f, 408f, 54f);
         }
 
@@ -153,12 +153,12 @@ namespace Game.Runtime
             CloseAll();
             _pause = Screen("Pause", 0.6f);
             var box = Ui.Put(Ui.Card("Box", _pause), Ui.Center, 0f, 0f, 520f, 560f);
-            Ui.Put(Ui.Label(box, "Mola", 52, TextAnchor.MiddleCenter, Ui.Gold, false, true), Ui.Top, 0f, -30f, 480f, 70f);
-            Big(box, "Devam", -130f, () => _game.Resume(), Ui.Good);
-            Big(box, "Bölümü Yeniden Başlat", -212f, () => _game.Restart(), Ui.Quiet);
-            Big(box, "Ayarlar", -294f, () => ShowSettings(_pause), Ui.Quiet);
-            Big(box, "Kaydet ve Menüye Dön", -376f, () => _game.ToMenu(), Ui.Quiet);
-            Ui.Put(Ui.Label(box, "W sür · S fren/geri · T lokomotifi çevir · F takip · H düdük\nSağ tuşla sürükle: harita · Tekerlek: yakınlaş · Tab: hız", 19, TextAnchor.MiddleCenter, Ui.Muted), Ui.Bottom, 0f, 22f, 500f, 60f);
+            Ui.Put(Ui.Label(box, "Paused", 52, TextAnchor.MiddleCenter, Ui.Gold, false, true), Ui.Top, 0f, -30f, 480f, 70f);
+            Big(box, "Resume", -130f, () => _game.Resume(), Ui.Good);
+            Big(box, "Restart Level", -212f, () => _game.Restart(), Ui.Quiet);
+            Big(box, "Settings", -294f, () => ShowSettings(_pause), Ui.Quiet);
+            Big(box, "Save and Go to Menu", -376f, () => _game.ToMenu(), Ui.Quiet);
+            Ui.Put(Ui.Label(box, "W drive · S brake/reverse · T turn train · F follow · H whistle\nRight drag: move map · Wheel: zoom · Tab: speed", 19, TextAnchor.MiddleCenter, Ui.Muted), Ui.Bottom, 0f, 22f, 500f, 60f);
         }
 
         public void ShowSettings(RectTransform back)
@@ -167,13 +167,13 @@ namespace Game.Runtime
             back.gameObject.SetActive(false);
             _settings = Screen("Settings", 0.6f);
             var box = Ui.Put(Ui.Card("Box", _settings), Ui.Center, 0f, 0f, 640f, 590f);
-            Ui.Put(Ui.Label(box, "Ayarlar", 48, TextAnchor.MiddleCenter, Ui.Gold, false, true), Ui.Top, 0f, -28f, 600f, 64f);
-            Slider(box, "Müzik", -124f, Profile.Music, v => { Profile.Music = v; _game.Sfx.ApplyVolumes(); });
-            Slider(box, "Efektler", -194f, Profile.Effects, v => Profile.Effects = v);
-            Toggle(box, "Tam ekran", -268f, () => UnityEngine.Screen.fullScreen, v => UnityEngine.Screen.fullScreen = v);
-            Toggle(box, "Durakta otomatik yavaşla", -336f, () => Profile.Assist, v => { Profile.Assist = v; if (_game.Session != null) _game.Session.StationAssist = v; });
-            Toggle(box, "Eğitimi yeniden göster", -404f, () => !Profile.TutorialDone, v => Profile.TutorialDone = !v);
-            Big(box, "Tamam", -496f, CloseSettings);
+            Ui.Put(Ui.Label(box, "Settings", 48, TextAnchor.MiddleCenter, Ui.Gold, false, true), Ui.Top, 0f, -28f, 600f, 64f);
+            Slider(box, "Music", -124f, Profile.Music, v => { Profile.Music = v; _game.Sfx.ApplyVolumes(); });
+            Slider(box, "Effects", -194f, Profile.Effects, v => Profile.Effects = v);
+            Toggle(box, "Full screen", -268f, () => UnityEngine.Screen.fullScreen, v => UnityEngine.Screen.fullScreen = v);
+            Toggle(box, "Slow down at stops", -336f, () => Profile.Assist, v => { Profile.Assist = v; if (_game.Session != null) _game.Session.StationAssist = v; });
+            Toggle(box, "Show tutorial again", -404f, () => !Profile.TutorialDone, v => Profile.TutorialDone = !v);
+            Big(box, "OK", -496f, CloseSettings);
         }
 
         public void CloseSettings()
@@ -219,7 +219,7 @@ namespace Game.Runtime
             Button button = null;
             void Paint()
             {
-                text.text = value ? "Açık" : "Kapalı";
+                text.text = value ? "On" : "Off";
                 button.GetComponent<Image>().color = value ? Ui.Good : Ui.Quiet;
             }
             button = Ui.MakeButton(parent, "", 24, () => { value = !value; set(value); Paint(); _game.Sfx.Click(); }, out text);
@@ -236,7 +236,7 @@ namespace Game.Runtime
             bool won = state == SessionState.Won;
             _end = Screen("End", 0.62f);
             var box = Ui.Put(Ui.Card("Box", _end), Ui.Center, 0f, 0f, 820f, won && hasNext ? 562f : 484f);
-            Ui.Put(Ui.Label(box, won ? "Bozkır Bağlandı!" : "Kasa Boşaldı", 58, TextAnchor.MiddleCenter, won ? Ui.Gold : Ui.Bad, false, true), Ui.Top, 0f, -34f, 780f, 76f);
+            Ui.Put(Ui.Label(box, won ? "Level Complete!" : "Out of Money", 58, TextAnchor.MiddleCenter, won ? Ui.Gold : Ui.Bad, false, true), Ui.Top, 0f, -34f, 780f, 76f);
 
             _endStarCount = won ? stars : 0;
             _starsPlayed = 0;
@@ -249,22 +249,22 @@ namespace Game.Runtime
                     _endStars[i] = Ui.Put(Ui.Icon(box, "star", Ui.Gold), Ui.Top, (i - 1) * 140f, i == 1 ? -122f : -140f, size, size);
                     _endStars[i].transform.localScale = Vector3.zero;
                 }
-            else Ui.Put(Ui.Label(box, "Trenin ve kasan boş kaldı. Uzun hat döşemeden önce\nbirkaç kârlı sefer yapmayı dene.", 26, TextAnchor.MiddleCenter), Ui.Top, 0f, -140f, 760f, 100f);
+            else Ui.Put(Ui.Label(box, "Your train and your purse are empty. Try a few\ngood trades before you build a long line.", 26, TextAnchor.MiddleCenter), Ui.Top, 0f, -140f, 760f, 100f);
 
-            string next = won && stars < 3 ? $"  ·  3 yıldız için {Ui.Time(s.Level.GoldTime)}" : "";
-            Ui.Put(Ui.Label(box, $"Süre <color=#FFCF5C>{Ui.Time(s.Elapsed)}</color>{next}\nKazanç <color=#FFCF5C>{s.Earned}</color>  ·  Yolcu <color=#FFCF5C>{s.Delivered}</color>  ·  Sipariş <color=#FFCF5C>{s.ContractsDone}</color>  ·  Şehir <color=#FFCF5C>{s.ConnectedCount}/{s.Cities.Length}</color>", 26, TextAnchor.MiddleCenter), Ui.Top, 0f, -276f, 780f, 90f);
+            string next = won && stars < 3 ? $"  ·  3 stars: {Ui.Time(s.Level.GoldTime)}" : "";
+            Ui.Put(Ui.Label(box, $"Time <color=#FFCF5C>{Ui.Time(s.Elapsed)}</color>{next}\nEarned <color=#FFCF5C>{s.Earned}</color>  ·  Passengers <color=#FFCF5C>{s.Delivered}</color>  ·  Orders <color=#FFCF5C>{s.ContractsDone}</color>  ·  Towns <color=#FFCF5C>{s.ConnectedCount}/{s.Cities.Length}</color>", 26, TextAnchor.MiddleCenter), Ui.Top, 0f, -276f, 780f, 90f);
 
             float y = -392f;
             if (won && hasNext)
             {
-                Big(box, "Sonraki Bölüm", y, () => _game.NextLevel(), Ui.Good, 460f);
+                Big(box, "Next Level", y, () => _game.NextLevel(), Ui.Good, 460f);
                 y -= 80f;
             }
-            var again = Ui.MakeButton(box, "Yeniden Oyna", 25, () => { _game.Sfx.Click(); _game.Restart(); }, out _, won ? Ui.Quiet : Ui.Button);
-            var menu = Ui.MakeButton(box, "Menü", 25, () => { _game.Sfx.Click(); _game.ToMenu(); }, out _, Ui.Quiet);
+            var again = Ui.MakeButton(box, "Play Again", 25, () => { _game.Sfx.Click(); _game.Restart(); }, out _, won ? Ui.Quiet : Ui.Button);
+            var menu = Ui.MakeButton(box, "Menu", 25, () => { _game.Sfx.Click(); _game.ToMenu(); }, out _, Ui.Quiet);
             if (won)
             {
-                var stay = Ui.MakeButton(box, "Bu haritada kal", 25, () => { _game.Sfx.Click(); _game.PlayOn(); }, out _, Ui.Quiet);
+                var stay = Ui.MakeButton(box, "Stay on this map", 25, () => { _game.Sfx.Click(); _game.PlayOn(); }, out _, Ui.Quiet);
                 Ui.Put(again, Ui.Top, -250f, y, 236f, 60f);
                 Ui.Put(stay, Ui.Top, 0f, y, 236f, 60f);
                 Ui.Put(menu, Ui.Top, 250f, y, 236f, 60f);

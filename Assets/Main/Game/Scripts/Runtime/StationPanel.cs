@@ -56,15 +56,15 @@ namespace Game.Runtime
             _growth = Ui.Bar(_root, Ui.Good, out var back);
             Ui.Put(back, Ui.TopRight, -22f, -42f, 170f, 10f);
 
-            _marketTab = Ui.Put(Ui.MakeButton(_root, "Pazar", 23, () => Show(false), out _), Ui.TopLeft, 18f, -66f, 268f, 42f);
-            _workshopTab = Ui.Put(Ui.MakeButton(_root, "Atölye", 23, () => Show(true), out _), Ui.TopLeft, 294f, -66f, 268f, 42f);
+            _marketTab = Ui.Put(Ui.MakeButton(_root, "Market", 23, () => Show(false), out _), Ui.TopLeft, 18f, -66f, 268f, 42f);
+            _workshopTab = Ui.Put(Ui.MakeButton(_root, "Workshop", 23, () => Show(true), out _), Ui.TopLeft, 294f, -66f, 268f, 42f);
 
             _market = Ui.Put(Ui.Rect("Market", _root), Ui.TopLeft, 0f, -114f, 580f, 396f);
             _workshop = Ui.Put(Ui.Rect("Workshop", _root), Ui.TopLeft, 0f, -114f, 580f, 396f);
             for (int i = 0; i < _rows.Length; i++) _rows[i] = BuildRow(i);
 
-            _cargo = Ui.Put(Ui.MakeButton(_workshop, $"Yük vagonu  <color=#FFCF5C>{Wagon.Price(WagonKind.Cargo)}</color>", 22, () => BuyWagon(WagonKind.Cargo), out var ct), Ui.TopLeft, 18f, -2f, 268f, 62f);
-            _coach = Ui.Put(Ui.MakeButton(_workshop, $"Yolcu vagonu  <color=#FFCF5C>{Wagon.Price(WagonKind.Passenger)}</color>", 22, () => BuyWagon(WagonKind.Passenger), out var pt), Ui.TopLeft, 294f, -2f, 268f, 62f);
+            _cargo = Ui.Put(Ui.MakeButton(_workshop, $"Cargo wagon  <color=#FFCF5C>{Wagon.Price(WagonKind.Cargo)}</color>", 22, () => BuyWagon(WagonKind.Cargo), out var ct), Ui.TopLeft, 18f, -2f, 268f, 62f);
+            _coach = Ui.Put(Ui.MakeButton(_workshop, $"Coach  <color=#FFCF5C>{Wagon.Price(WagonKind.Passenger)}</color>", 22, () => BuyWagon(WagonKind.Passenger), out var pt), Ui.TopLeft, 294f, -2f, 268f, 62f);
             WithIcon(_cargo, ct, "Cargo");
             WithIcon(_coach, pt, "Passenger");
             for (int i = 0; i < _upgrades.Length; i++) _upgrades[i] = BuildUpgrade(i);
@@ -169,18 +169,18 @@ namespace Game.Runtime
             if (!show) return;
 
             _title.text = city.Name;
-            _rank.text = city.Level < City.MaxLevel ? $"{city.Rank} · büyüyor" : city.Rank;
+            _rank.text = city.Level < City.MaxLevel ? $"{city.Rank} · growing" : city.Rank;
             Ui.Fill(_growth, city.LevelProgress);
 
             if (_showWorkshop) RefreshWorkshop(s);
             else RefreshMarket(s, city);
 
             _people.text = s.Train.FreeSeats + s.Train.Riders == 0
-                ? $"Bekleyen {city.WaitingCount} yolcu var. Taşımak için yolcu vagonu al."
-                : $"Bekleyen {city.WaitingCount}  ·  Trende {s.Train.Riders} yolcu  ·  Boş koltuk {s.Train.FreeSeats}";
+                ? $"Waiting: {city.WaitingCount}. Buy a coach to carry passengers."
+                : $"Waiting {city.WaitingCount}  ·  On board {s.Train.Riders}  ·  Free seats {s.Train.FreeSeats}";
             RefreshConsist(s);
             int towns = RefreshTowns(s, city);
-            _where.text = towns > 0 ? "Sıradaki durak" : "Önce başka bir şehri rayla bağla";
+            _where.text = towns > 0 ? "Next stop" : "First connect another town with rails";
 
             float top = _showWorkshop ? 506f : 116f + _marketRows * 65f;
             _lower.anchoredPosition = new Vector2(0f, -top);
@@ -200,20 +200,20 @@ namespace Game.Runtime
                 var m = market[i];
                 row.Good = m.Good;
                 row.Icon.sprite = Icons.Of(m.Good);
-                row.Name.text = m.Onboard > 0 ? $"{Goods.Name(m.Good)}\n<size=18><color=#FFCF5C>trende {m.Onboard}</color></size>" : Goods.Name(m.Good);
+                row.Name.text = m.Onboard > 0 ? $"{Goods.Name(m.Good)}\n<size=18><color=#FFCF5C>on train {m.Onboard}</color></size>" : Goods.Name(m.Good);
 
                 bool wanted = city.DemandFor(m.Good) == Demand.Wants;
-                if (wanted) row.Best.text = "<color=#9BE38A>Burada\naranıyor</color>";
-                else if (m.BestCity < 0) row.Best.text = "Henüz alıcı\nbağlı değil";
+                if (wanted) row.Best.text = "<color=#9BE38A>Wanted\nhere</color>";
+                else if (m.BestCity < 0) row.Best.text = "No buyer\nconnected";
                 else if (m.Buy > 0) row.Best.text = m.Profit > 0
-                    ? $"{s.Cities[m.BestCity].Name}: {m.BestPrice}\n<color=#9BE38A>kâr +{m.Profit}</color>"
-                    : $"{s.Cities[m.BestCity].Name}: {m.BestPrice}\n<color=#FF7C5E>kâr yok</color>";
+                    ? $"{s.Cities[m.BestCity].Name}: {m.BestPrice}\n<color=#9BE38A>profit +{m.Profit}</color>"
+                    : $"{s.Cities[m.BestCity].Name}: {m.BestPrice}\n<color=#FF7C5E>no profit</color>";
                 else row.Best.text = $"{s.Cities[m.BestCity].Name}: {m.BestPrice}";
 
                 row.Buy.gameObject.SetActive(m.Buy > 0);
-                row.BuyText.text = $"Al {m.Buy}";
+                row.BuyText.text = $"Buy {m.Buy}";
                 row.Buy.interactable = s.Train.RoomFor(m.Good) > 0 && s.Wallet.Money >= m.Buy;
-                row.SellText.text = $"Sat {m.SellHere}";
+                row.SellText.text = $"Sell {m.SellHere}";
                 row.Sell.interactable = m.Onboard > 0;
                 row.SellImage.color = m.Onboard > 0 && (wanted || s.HasContract(m.Good, city.Index)) ? Ui.Good : Ui.Quiet;
             }
@@ -228,7 +228,7 @@ namespace Game.Runtime
             {
                 int level = s.Train.UpgradeLevel((UpgradeKind)i);
                 int price = Upgrades.Price(level);
-                _upgrades[i].Price.text = price > 0 ? $"<color=#FFCF5C>{price}</color> altın" : "Tamam";
+                _upgrades[i].Price.text = price > 0 ? $"<color=#FFCF5C>{price}</color> gold" : "Max";
                 _upgrades[i].Button.interactable = price > 0 && s.Wallet.Money >= price;
                 for (int d = 0; d < _upgrades[i].Dots.Length; d++) _upgrades[i].Dots[d].color = d < level ? Ui.Gold : new Color(1f, 1f, 1f, 0.18f);
             }
@@ -245,7 +245,7 @@ namespace Game.Runtime
                 var w = node.Value;
                 icon.sprite = w.Kind == WagonKind.Cargo && w.Amount > 0 ? Icons.Of(w.Good) : Icons.Get(w.Kind.ToString());
                 bool asked = node == _sellAsked && Time.unscaledTime - _sellAskedAt < 3f;
-                text.text = asked ? "Satılsın mı?" : $"{w.Load}/{w.Capacity}";
+                text.text = asked ? "Sell it?" : $"{w.Load}/{w.Capacity}";
                 text.color = asked ? Ui.Gold : w.Free == 0 ? Ui.Profit : Ui.Text;
                 node = node.Next;
             }

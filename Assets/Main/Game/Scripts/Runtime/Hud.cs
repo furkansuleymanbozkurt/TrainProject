@@ -73,7 +73,7 @@ namespace Game.Runtime
                 _goal = Ui.Put(Ui.Label(GoalBox, "", 21, TextAnchor.MiddleLeft), Ui.Left, 222f, 10f, 260f, 28f);
                 for (int i = 0; i < 3; i++) _stars[i] = Ui.Put(Ui.Icon(GoalBox, "star", Ui.Gold), Ui.Right, -116f - (2 - i) * 34f, 0f, 30f, 30f);
             }
-            else Ui.Put(Ui.Label(GoalBox, "Serbest Mod", 22, TextAnchor.MiddleCenter, Ui.Muted), Ui.Center, 20f, 0f, 160f, 40f);
+            else Ui.Put(Ui.Label(GoalBox, "Free Mode", 22, TextAnchor.MiddleCenter, Ui.Muted), Ui.Center, 20f, 0f, 160f, 40f);
             _clock = Ui.Put(Ui.Label(GoalBox, "", 25, TextAnchor.MiddleRight, null, true), Ui.Right, -20f, 0f, 90f, 40f);
 
             var pause = Ui.Put(Ui.MakeButton(_root, "", 20, () => _game.Pause(), out _, Ui.Quiet), Ui.TopRight, -18f, -16f, 64f, 64f);
@@ -88,8 +88,8 @@ namespace Game.Runtime
 
             // Tools.
             var tools = Ui.Put(Ui.Card("Tools", _root), Ui.Bottom, 0f, 16f, 548f, 84f);
-            _railTool = Tool(tools, 10f, 176f, "rail", "Ray Döşe", "1", () => _game.Builder.SelectTool(BuildTool.Rail));
-            _bulldozeTool = Tool(tools, 192f, 130f, "bulldoze", "Sök", "2", () => _game.Builder.SelectTool(BuildTool.Bulldoze));
+            _railTool = Tool(tools, 10f, 176f, "rail", "Build Rail", "1", () => _game.Builder.SelectTool(BuildTool.Rail));
+            _bulldozeTool = Tool(tools, 192f, 130f, "bulldoze", "Remove", "2", () => _game.Builder.SelectTool(BuildTool.Bulldoze));
             Tool(tools, 328f, 102f, "undo", "", "^Z", () => _game.Builder.Undo());
             Tool(tools, 436f, 102f, "redo", "", "^Y", () => _game.Builder.Redo());
 
@@ -240,14 +240,14 @@ namespace Game.Runtime
             if (_wRate.Changed(_game.SpeedFactor)) _speedUp.text = $"{_game.SpeedFactor}x";
 
             float speed = Mathf.Abs(s.Train.Speed);
-            if (_wSpeed.Changed(Mathf.RoundToInt(speed * 7f))) _speed.text = $"{Mathf.RoundToInt(speed * 7f)} <size=20>km/sa</size>";
+            if (_wSpeed.Changed(Mathf.RoundToInt(speed * 7f))) _speed.text = $"{Mathf.RoundToInt(speed * 7f)} <size=20>km/h</size>";
             Ui.Fill(_speedFill, speed / s.Train.MaxSpeed);
 
             int target = s.Route == null ? -1 : s.Route.City * 10000 + Mathf.Max(0, Mathf.RoundToInt(s.RouteRemaining)) * 2 + (s.Route.Direction > 0 ? 1 : 0);
             if (_wTarget.Changed(target))
                 _target.text = s.Route == null
-                    ? "Durak seçilmedi"
-                    : $"<color=#FFCF5C>{s.Cities[s.Route.City].Name}</color>  {Mathf.Max(0, Mathf.RoundToInt(s.RouteRemaining)) * 10} m  ·  <color=#FFF1D8>{(s.Route.Direction > 0 ? "W" : "S")}</color> basılı tut";
+                    ? "No stop selected"
+                    : $"<color=#FFCF5C>{s.Cities[s.Route.City].Name}</color>  {Mathf.Max(0, Mathf.RoundToInt(s.RouteRemaining)) * 10} m  ·  hold <color=#FFF1D8>{(s.Route.Direction > 0 ? "W" : "S")}</color>";
 
             _railTool.GetComponent<Image>().color = _game.Builder.Tool == BuildTool.Rail ? Ui.Active : Ui.Quiet;
             _bulldozeTool.GetComponent<Image>().color = _game.Builder.Tool == BuildTool.Bulldoze ? Ui.Active : Ui.Quiet;
@@ -281,17 +281,17 @@ namespace Game.Runtime
             if (!_wAdvice.Changed(key)) return;
 
             string text = "";
-            if (tool == BuildTool.Rail) text = "Bir raydan ya da sarı oktan başla, sol tuşla sürükle, bırak.  Sağ tık: vazgeç";
-            else if (tool == BuildTool.Bulldoze) text = "Sökmek istediğin rayların üstünde sol tuşla sürükle.  Yarı parası geri gelir.";
+            if (tool == BuildTool.Rail) text = "Start from a rail or a yellow arrow, drag with the left button.  Right click: cancel";
+            else if (tool == BuildTool.Bulldoze) text = "Drag over the rails with the left button to remove them.  You get half the money back.";
             else
                 switch (a.Kind)
                 {
-                    case AdviceKind.Sell: text = $"{Goods.Name(a.Good)} burada iyi para ediyor: <color=#FFCF5C>Sat</color>."; break;
-                    case AdviceKind.Load: text = $"{Goods.Name(a.Good)} al, {(a.City >= 0 ? s.Cities[a.City].Name : "başka şehirde")} iyi fiyat veriyor."; break;
-                    case AdviceKind.PickTown: text = "Sıradaki durağı seç: haritada bir şehrin tabelasına tıkla."; break;
-                    case AdviceKind.Drive: text = "Yola çık: <color=#FFCF5C>W</color> tuşunu basılı tut. Tren durakta kendi yavaşlar."; break;
-                    case AdviceKind.Reverse: text = "Hedef arkanda: <color=#FFCF5C>S</color> tuşunu basılı tut."; break;
-                    case AdviceKind.Connect: text = $"{(a.City >= 0 ? s.Cities[a.City].Name : "Yeni şehir")} hâlâ bağlı değil. <color=#FFCF5C>Ray Döşe</color> ile hattı uzat."; break;
+                    case AdviceKind.Sell: text = $"{Goods.Name(a.Good)} sells well here: <color=#FFCF5C>Sell</color>."; break;
+                    case AdviceKind.Load: text = $"Buy {Goods.Name(a.Good)}: {(a.City >= 0 ? s.Cities[a.City].Name : "another town")} pays well for it."; break;
+                    case AdviceKind.PickTown: text = "Choose the next stop: click a town sign on the map."; break;
+                    case AdviceKind.Drive: text = "Go: hold <color=#FFCF5C>W</color>. The train slows down at the stop by itself."; break;
+                    case AdviceKind.Reverse: text = "The stop is behind you: hold <color=#FFCF5C>S</color>."; break;
+                    case AdviceKind.Connect: text = $"{(a.City >= 0 ? s.Cities[a.City].Name : "A new town")} is not connected yet. Use <color=#FFCF5C>Build Rail</color> to reach it."; break;
                 }
             if (_hintBox.gameObject.activeSelf != text.Length > 0) _hintBox.gameObject.SetActive(text.Length > 0);
             _hint.text = text;
@@ -308,7 +308,7 @@ namespace Game.Runtime
             int cost = b.Tool == BuildTool.Rail ? b.Plan.Cost : -s.Editor.RefundAt(b.Hover, s.Grid[b.Hover].Kind);
             int state = b.Tool == BuildTool.Rail ? (int)b.Plan.Result : 0;
             if (!_wCost.Changed(cost * 16 + state)) return;
-            _cost.text = state == (int)EditResult.NotBuildable ? "Engel var" : state == (int)EditResult.UnderTrain ? "Tren burada" : cost >= 0 ? $"-{cost} altın" : $"+{-cost} altın";
+            _cost.text = state == (int)EditResult.NotBuildable ? "Blocked" : state == (int)EditResult.UnderTrain ? "Train is here" : cost >= 0 ? $"-{cost} gold" : $"+{-cost} gold";
             _cost.color = state == (int)EditResult.Ok ? (cost > 0 ? Ui.Gold : Ui.Profit) : Ui.Bad;
         }
 

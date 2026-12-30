@@ -176,8 +176,8 @@ namespace Game.Simulation
         public int BuyGood(Good good)
         {
             var city = DockedCity;
-            if (city == null) { Say("Önce bir istasyonda dur."); return 0; }
-            if (!city.Produces(good)) { Say($"{city.Name} {Goods.Name(good)} üretmiyor."); return 0; }
+            if (city == null) { Say("Stop at a station first."); return 0; }
+            if (!city.Produces(good)) { Say($"{city.Name} does not make {Goods.Name(good)}."); return 0; }
 
             Wagon target = null;
             foreach (var w in Train.Wagons)
@@ -185,7 +185,7 @@ namespace Game.Simulation
             if (target == null)
                 foreach (var w in Train.Wagons)
                     if (w.Accepts(good)) { target = w; break; }
-            if (target == null) { Say("Boş yük vagonu yok."); return 0; }
+            if (target == null) { Say("No free cargo wagon."); return 0; }
 
             int bought = 0;
             while (target.Free > 0)
@@ -197,14 +197,14 @@ namespace Game.Simulation
                 bought++;
             }
 
-            if (bought == 0) Say("Para yetmiyor.");
+            if (bought == 0) Say("Not enough money.");
             return bought;
         }
 
         public int SellGood(Good good)
         {
             var city = DockedCity;
-            if (city == null) { Say("Önce bir istasyonda dur."); return 0; }
+            if (city == null) { Say("Stop at a station first."); return 0; }
             if (Train.CargoOf(good) == 0) return 0;
 
             int revenue = 0;
@@ -243,12 +243,12 @@ namespace Game.Simulation
 
         public bool BuyWagon(WagonKind kind)
         {
-            if (DockedCity == null) { Say("Vagon sadece istasyonda alınır."); return false; }
-            if (Train.Wagons.Count >= Train.MaxWagons) { Say($"En fazla {Train.MaxWagons} vagon."); return false; }
+            if (DockedCity == null) { Say("You can buy wagons only at a station."); return false; }
+            if (Train.Wagons.Count >= Train.MaxWagons) { Say($"You can have {Train.MaxWagons} wagons at most."); return false; }
 
             int price = Wagon.Price(kind);
-            if (!Wallet.CanPay(price)) { Say("Para yetmiyor."); return false; }
-            if (!Train.TryAddWagon(kind)) { Say("Yeni vagona yer yok. İstasyonun ucuna biraz ray döşe."); return false; }
+            if (!Wallet.CanPay(price)) { Say("Not enough money."); return false; }
+            if (!Train.TryAddWagon(kind)) { Say("No room for a new wagon. Lay some rails at the end of the station."); return false; }
 
             Wallet.TrySpend(price);
             Train.Speed = 0f;
@@ -260,8 +260,8 @@ namespace Game.Simulation
         /// <summary>Sells an empty wagon for half its price.</summary>
         public bool SellWagon(LinkedNode<Wagon> node)
         {
-            if (DockedCity == null) { Say("Vagon sadece istasyonda satılır."); return false; }
-            if (!node.Value.IsEmpty) { Say("Önce vagonu boşalt."); return false; }
+            if (DockedCity == null) { Say("You can sell wagons only at a station."); return false; }
+            if (!node.Value.IsEmpty) { Say("Empty the wagon first."); return false; }
             Train.RemoveWagon(node);
             Wallet.Add(Wagon.Price(node.Value.Kind) / 2);
             if (Route != null) Replan();
@@ -270,10 +270,10 @@ namespace Game.Simulation
 
         public bool BuyUpgrade(UpgradeKind kind)
         {
-            if (DockedCity == null) { Say("Atölye sadece istasyonda açık."); return false; }
+            if (DockedCity == null) { Say("The workshop is open only at a station."); return false; }
             int level = Train.UpgradeLevel(kind);
             if (level >= Upgrades.MaxLevel) return false;
-            if (!Wallet.TrySpend(Upgrades.Price(level))) { Say("Para yetmiyor."); return false; }
+            if (!Wallet.TrySpend(Upgrades.Price(level))) { Say("Not enough money."); return false; }
             Train.SetUpgrade(kind, level + 1);
             return true;
         }
@@ -319,7 +319,7 @@ namespace Game.Simulation
         public bool SetDestination(int cityIndex)
         {
             var city = Cities[cityIndex];
-            if (city == DockedCity) { Say($"Zaten {city.Name} istasyonundasın."); return false; }
+            if (city == DockedCity) { Say($"You are already at {city.Name}."); return false; }
 
             bool standing = Math.Abs(Train.Speed) < DockSpeed;
             Route route;
@@ -345,7 +345,7 @@ namespace Game.Simulation
 
             if (route == null)
             {
-                Say(standing ? $"{city.Name} için hat yok. Önce ray döşe." : $"{city.Name} için önce dur, sonra yeniden seç.");
+                Say(standing ? $"There is no line to {city.Name}. Lay rails first." : $"Stop first, then choose {city.Name} again.");
                 return false;
             }
 
@@ -365,7 +365,7 @@ namespace Game.Simulation
         /// <summary>Runs the locomotive to the other end of a standing train.</summary>
         public bool TurnAround()
         {
-            if (Math.Abs(Train.Speed) >= DockSpeed) { Say("Önce treni durdur."); return false; }
+            if (Math.Abs(Train.Speed) >= DockSpeed) { Say("Stop the train first."); return false; }
             Train.TurnAround();
             if (Route != null) Replan();
             TurnedAround?.Invoke();
@@ -375,7 +375,7 @@ namespace Game.Simulation
         public EditResult ToggleSwitch(Cell cell)
         {
             var result = Editor.ToggleSwitch(cell);
-            if (result == EditResult.UnderTrain) Say("Tren makasın üstündeyken çevrilemez.");
+            if (result == EditResult.UnderTrain) Say("You cannot change a switch under the train.");
             if (result == EditResult.Ok) ClearDestination();
             return result;
         }
@@ -487,7 +487,7 @@ namespace Game.Simulation
             bool blocked = Math.Abs(moved) < Math.Abs(wanted) - 0.0001f;
             if (blocked)
             {
-                if (!_wasBlocked && Math.Abs(speed) > 1.5f) Say("Ray bitti! Ray döşe ya da T ile lokomotifi çevir.");
+                if (!_wasBlocked && Math.Abs(speed) > 1.5f) Say("End of the line! Lay rails, or turn the train with T.");
                 speed = 0f;
             }
             if (arriving)
@@ -545,7 +545,7 @@ namespace Game.Simulation
                 Wallet.Add(fares);
                 Earned += fares;
                 Delivered += people;
-                Income?.Invoke(fares, $"{people} yolcu");
+                Income?.Invoke(fares, $"{people} passenger{(people == 1 ? "" : "s")}");
                 Grow(city, people * 2);
             }
 
@@ -585,7 +585,7 @@ namespace Game.Simulation
                 c.TimeLeft -= dt;
                 if (c.TimeLeft > 0f) continue;
                 _contracts.RemoveAt(i);
-                Say($"{Cities[c.City].Name} siparişinin süresi doldu.");
+                Say($"The order from {Cities[c.City].Name} ran out of time.");
             }
 
             if (!ContractsEnabled || _contracts.Count >= MaxContracts) return;
@@ -667,7 +667,7 @@ namespace Game.Simulation
                 return;
             }
 
-            if (_broke == 0f && dt > 0f) Say("Kasan ve trenin boş! Son yaptığını geri al ya da yolcu bul.");
+            if (_broke == 0f && dt > 0f) Say("Your purse and train are empty! Undo your last action or find passengers.");
             _broke += dt;
             if (_broke >= BrokeSeconds) SetState(SessionState.Lost);
         }

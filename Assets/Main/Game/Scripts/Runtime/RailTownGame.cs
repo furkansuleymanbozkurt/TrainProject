@@ -113,7 +113,7 @@ namespace Game.Runtime
             var session = index < 0 ? null : GameSession.Load(LevelCatalogAsset.Levels[index].Parse(), save);
             if (session == null)
             {
-                Debug.LogWarning("Kayıtlı sefer bu sürüme uymuyor, siliniyor.");
+                Debug.LogWarning("The saved run does not fit this version, deleting it.");
                 Profile.DropRun();
                 _ui.Menus.ShowTitle();
                 return;
@@ -361,11 +361,11 @@ namespace Game.Runtime
             {
                 case EditResult.Ok:
                 case EditResult.NoChange: return;
-                case EditResult.OutOfBounds: _ui.Toast("Harita dışı."); break;
-                case EditResult.NotBuildable: _ui.Toast("Buradan ray geçmez. İstasyona yalnızca iki ucundan bağlanılır."); break;
-                case EditResult.UnderTrain: _ui.Toast("Trenin altında değişiklik yapılamaz."); break;
-                case EditResult.NoMoney: _ui.Toast("Bu hat için para yetmiyor."); break;
-                case EditResult.NothingToDo: _ui.Toast("Yapılacak bir şey yok."); break;
+                case EditResult.OutOfBounds: _ui.Toast("Outside the map."); break;
+                case EditResult.NotBuildable: _ui.Toast("No rails here. A station connects only at its two ends."); break;
+                case EditResult.UnderTrain: _ui.Toast("You cannot change rails under the train."); break;
+                case EditResult.NoMoney: _ui.Toast("Not enough money for this line."); break;
+                case EditResult.NothingToDo: _ui.Toast("Nothing to do."); break;
             }
             _sfx.Error();
         }
@@ -403,28 +403,28 @@ namespace Game.Runtime
             _worldView.GrowTown(city);
             if (_phase == Phase.Menu) return;
             _sfx.Upgrade();
-            _ui.Toast($"{city.Name} büyüdü: artık bir {city.Rank.ToLowerInvariant()}!");
+            _ui.Toast($"{city.Name} has grown: it is now a {city.Rank.ToLowerInvariant()}!");
         }
 
         private void OnTownLinked(City city)
         {
             if (_phase == Phase.Menu) return;
             _sfx.Fanfare();
-            _ui.Toast($"{city.Name} hatta bağlandı!");
+            _ui.Toast($"{city.Name} is connected!");
         }
 
         private void OnContractOffered(Contract c)
         {
             if (_phase == Phase.Menu) return;
             _sfx.Telegraph();
-            _ui.Toast($"Telgraf: {_session.Cities[c.City].Name} {c.Units} {Goods.Name(c.Good)} istiyor.");
+            _ui.Toast($"Telegram: {_session.Cities[c.City].Name} wants {c.Units} {Goods.Name(c.Good)}.");
         }
 
         private void OnContractDone(Contract c)
         {
             if (_phase == Phase.Menu) return;
             _sfx.Fanfare();
-            _ui.Hud?.Income(c.Reward, "sipariş ödülü");
+            _ui.Hud?.Income(c.Reward, "order reward");
         }
 
         private void OnStateChanged(SessionState state)

@@ -23,7 +23,7 @@ namespace Game.Editor
         private const string LevelsPath = Root + "Resources/Levels.asset";
         private const string VolumePath = Root + "Materials/World/Look.asset";
 
-        [MenuItem("Rail Town/Oyunu Aç ve Oynat", priority = 0)]
+        [MenuItem("Rail Town/Open and Play", priority = 0)]
         public static void OpenAndPlay()
         {
             if (EditorApplication.isPlaying || !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;

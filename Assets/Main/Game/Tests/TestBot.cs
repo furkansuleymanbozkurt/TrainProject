@@ -139,7 +139,7 @@ public static class TestBot
 
 public class CampaignTests
 {
-    [TestCase("ilk-sefer"), TestCase("nehir"), TestCase("karadag"), TestCase("bozkir"), TestCase("hali-yolu")]
+    [TestCase("first-trip"), TestCase("river"), TestCase("blackhill"), TestCase("steppe"), TestCase("carpet-road")]
     public void Level_CanBeWon_InTimeForTwoStars(string id)
     {
         var level = LevelCatalog.Find(id).Parse();
@@ -153,7 +153,7 @@ public class CampaignTests
     [Test]
     public void FreeMode_AndMenu_RunWithoutEnding()
     {
-        foreach (var source in new[] { LevelCatalog.Find("serbest"), LevelCatalog.Menu() })
+        foreach (var source in new[] { LevelCatalog.Find("free"), LevelCatalog.Menu() })
         {
             var game = new GameSession(source.Parse());
             for (int i = 0; i < 4000; i++) game.Tick(0.05f, 0.5f);

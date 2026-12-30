@@ -94,7 +94,7 @@ public class RouteTests
 {
     private static GameSession Linked(out GameSession game)
     {
-        var level = LevelCatalog.Find("ilk-sefer").Parse();
+        var level = LevelCatalog.Find("first-trip").Parse();
         level.TargetMoney = int.MaxValue;
         game = new GameSession(level);
         game.Wallet.Add(5000);
@@ -147,7 +147,7 @@ public class RouteTests
         game.SetDestination(1);
         for (int i = 0; i < 100; i++) game.Tick(0.02f, 1f);
 
-        var copy = GameSession.Load(LevelCatalog.Find("ilk-sefer").Parse(), game.Save());
+        var copy = GameSession.Load(LevelCatalog.Find("first-trip").Parse(), game.Save());
         Assert.That(copy, Is.Not.Null);
         Assert.That(copy.Wallet.Money, Is.EqualTo(game.Wallet.Money));
         Assert.That(copy.Train.Wagons.Count, Is.EqualTo(3));
