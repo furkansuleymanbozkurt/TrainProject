@@ -8,7 +8,7 @@ namespace Game.Runtime
     /// Owns one <see cref="GameSession"/> and the views around it. Reads the driver's keys, drives the
     /// simulation clock, turns simulation events into sounds and messages, and moves between menu and levels.
     /// </summary>
-    public sealed class IronCaravanGame : MonoBehaviour
+    public sealed class SteppeRailsGame : MonoBehaviour
     {
         private enum Phase
         {

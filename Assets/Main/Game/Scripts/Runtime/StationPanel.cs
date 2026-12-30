@@ -27,7 +27,7 @@ namespace Game.Runtime
             public Image[] Dots;
         }
 
-        private readonly IronCaravanGame _game;
+        private readonly SteppeRailsGame _game;
         private readonly RectTransform _root, _lower, _market, _workshop, _consist, _towns;
         private readonly Text _title, _rank, _people, _where;
         private readonly RectTransform _growth;
@@ -46,7 +46,7 @@ namespace Game.Runtime
         public bool WorkshopOpen => _showWorkshop;
         public RectTransform WorkshopTab => (RectTransform)_workshopTab.transform;
 
-        public StationPanel(IronCaravanGame game, RectTransform parent)
+        public StationPanel(SteppeRailsGame game, RectTransform parent)
         {
             _game = game;
             _root = Ui.Put(Ui.Card("Station", parent), Ui.TopRight, -18f, -96f, 580f, 812f);

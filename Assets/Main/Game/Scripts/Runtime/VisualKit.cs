@@ -4,7 +4,7 @@ namespace Game.Runtime
 {
     /// <summary>
     /// Materials and fonts the generated world and UI draw with. Real assets, so a build keeps their
-    /// shader variants. Lives in Resources; made by the menu Iron Caravan/Build Scene.
+    /// shader variants. Lives in Resources; made by the menu Steppe Rails/Build Scene.
     /// </summary>
     public sealed class VisualKit : ScriptableObject
     {

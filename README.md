@@ -1,4 +1,4 @@
-# Iron Caravan
+# Steppe Rails
 
 Bozkırda geçen, izometrik bir tren ticareti oyunu. Şehirleri rayla bağla, birinin ürettiğini ötekine sat, treni büyüt, hedef altına ulaş. Unity 6000.3.5f1, URP.
 
@@ -9,8 +9,8 @@ Bozkırda geçen, izometrik bir tren ticareti oyunu. Şehirleri rayla bağla, bi
 ## Çalıştırma
 
 1. Projeyi Unity 6000.3.5f1 ile aç.
-2. Üst menüden **Iron Caravan > Oyunu Aç ve Oynat**, ya da `Assets/Scenes/IronCaravan.unity` sahnesini açıp Play.
-3. Windows sürümü için **Iron Caravan > Build Windows Player** (çıktı: `Builds/Windows`).
+2. Üst menüden **Steppe Rails > Oyunu Aç ve Oynat**, ya da `Assets/Scenes/SteppeRails.unity` sahnesini açıp Play.
+3. Windows sürümü için **Steppe Rails > Build Windows Player** (çıktı: `Builds/Windows`).
 
 `Assets/Scenes/Game.unity` ilk haftanın deneme sahnesidir, oyunun parçası değildir.
 
