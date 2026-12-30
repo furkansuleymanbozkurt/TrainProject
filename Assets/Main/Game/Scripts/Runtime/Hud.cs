@@ -89,9 +89,9 @@ namespace Game.Runtime
             // Tools.
             var tools = Ui.Put(Ui.Card("Tools", _root), Ui.Bottom, 0f, 16f, 548f, 84f);
             _railTool = Tool(tools, 10f, 176f, "rail", "Build Rail", "1", () => _game.Builder.SelectTool(BuildTool.Rail));
-            _bulldozeTool = Tool(tools, 192f, 130f, "bulldoze", "Remove", "2", () => _game.Builder.SelectTool(BuildTool.Bulldoze));
-            Tool(tools, 328f, 102f, "undo", "", "^Z", () => _game.Builder.Undo());
-            Tool(tools, 436f, 102f, "redo", "", "^Y", () => _game.Builder.Redo());
+            _bulldozeTool = Tool(tools, 192f, 160f, "bulldoze", "Remove", "2", () => _game.Builder.SelectTool(BuildTool.Bulldoze));
+            Tool(tools, 358f, 87f, "undo", "", "^Z", () => _game.Builder.Undo());
+            Tool(tools, 451f, 87f, "redo", "", "^Y", () => _game.Builder.Redo());
 
             _hintBox = Ui.Put(Ui.Card("Hint", _root), Ui.Bottom, 0f, 110f, 760f, 48f);
             _hint = Ui.Label(_hintBox, "", 23, TextAnchor.MiddleCenter);

@@ -118,7 +118,7 @@ namespace Game.Runtime
             switch (_step)
             {
                 case Step.Welcome:
-                    Say(0, "Welcome, driver! Connect towns with rails, carry goods, earn money.\nMove the map with a <color=#FFCF5C>right drag</color>, zoom with the wheel.", true);
+                    Say(0, "Welcome, driver! Connect towns, carry goods, earn money.\nMove the map with a <color=#FFCF5C>right drag</color>, zoom with the wheel.", true);
                     break;
 
                 case Step.LayRails:
@@ -135,18 +135,18 @@ namespace Game.Runtime
 
                 case Step.Load:
                     if (s.Train.CargoOf(Good.Grain) > 0) { Go(Step.PickTown); break; }
-                    if (building) Say(0, "The line is ready! <color=#FFCF5C>Right click</color> or press Esc to put the tool down.");
+                    if (building) Say(0, "The line is ready! <color=#FFCF5C>Right click</color> or press Esc to finish.");
                     else if (s.DockedCity == null || s.DockedCity.Index != Home) Say(1, "Go back to Wheatfield: click its sign and drive with <color=#FFCF5C>W</color>.");
                     else
                     {
-                        Say(2, "Wheatfield makes grain, so it is cheap here. Saltburn wants grain.\nClick <color=#FFCF5C>Buy</color> in the Grain row.");
+                        Say(2, "Wheatfield makes grain, so it is cheap here. Saltburn wants it.\nClick <color=#FFCF5C>Buy</color> in the Grain row.");
                         _highlight = station.BuyButton(Good.Grain);
                     }
                     break;
 
                 case Step.PickTown:
                     if ((s.Route != null && s.Route.City == Second) || IsAt(Second)) { Go(Step.Drive); break; }
-                    Say(0, "The wagon is full. Now choose your stop: <color=#FFCF5C>Saltburn</color>.\nYou can also click its sign on the map. The switches set themselves.");
+                    Say(0, "The wagon is full. Now choose your stop: <color=#FFCF5C>Saltburn</color>.\nYou can also click its sign on the map.");
                     if (station.Visible) _highlight = station.TownButton(Second);
                     break;
 
@@ -164,7 +164,7 @@ namespace Game.Runtime
                     break;
 
                 case Step.Plates:
-                    Say(0, "Read the signs: a <color=#9BE38A>green</color> circle is what a town makes, <color=#FFB04A>orange</color> is what it wants.\nBring what it wants: the town grows and pays more.", true);
+                    Say(0, "Read the signs: <color=#9BE38A>green</color> is what a town makes, <color=#FFB04A>orange</color> is what it wants.\nBring what it wants: the town grows and pays more.", true);
                     _highlight = null;
                     break;
 

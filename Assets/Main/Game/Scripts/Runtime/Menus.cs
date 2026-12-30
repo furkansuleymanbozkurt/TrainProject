@@ -158,7 +158,7 @@ namespace Game.Runtime
             Big(box, "Restart Level", -212f, () => _game.Restart(), Ui.Quiet);
             Big(box, "Settings", -294f, () => ShowSettings(_pause), Ui.Quiet);
             Big(box, "Save and Go to Menu", -376f, () => _game.ToMenu(), Ui.Quiet);
-            Ui.Put(Ui.Label(box, "W drive · S brake/reverse · T turn train · F follow · H whistle\nRight drag: move map · Wheel: zoom · Tab: speed", 19, TextAnchor.MiddleCenter, Ui.Muted), Ui.Bottom, 0f, 22f, 500f, 60f);
+            Ui.Put(Ui.Label(box, "W drive · S brake/reverse · T turn · F follow · H whistle\nRight drag: move map · Wheel: zoom · Tab: speed", 19, TextAnchor.MiddleCenter, Ui.Muted), Ui.Bottom, 0f, 22f, 500f, 60f);
         }
 
         public void ShowSettings(RectTransform back)
